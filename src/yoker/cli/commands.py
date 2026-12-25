@@ -16,6 +16,11 @@ populating the dataclass. If not found, root-level TOML is used as-is — so
 existing ``~/.yoker.toml`` files with root-level fields continue to work as the
 default (chat) config. Users can optionally organize config into ``[chat]``,
 ``[run]``, etc. sections.
+
+Type-ignoring note: Clevis's ``@configclass`` does not yet propagate the decorated
+class type (clevis issue #37), so under mypy 2.x each decorator line carries
+``# type: ignore[misc, arg-type]``. These comments can be undone (removed) once
+clevis ships the improvement and yoker-core upgrades its clevis dependency.
 """
 
 from clevis import configclass
@@ -23,8 +28,8 @@ from clevis import configclass
 from yoker.config import Config
 
 
-@configclass(cmd="chat", default_cmd=True, help="Start the interactive REPL (default subcommand)")  # type: ignore[arg-type]
-class ChatConfig(Config):  # type: ignore[misc]
+@configclass(cmd="chat", default_cmd=True, help="Start the interactive REPL (default subcommand)")  # type: ignore[misc, arg-type]
+class ChatConfig(Config):
   """Config for ``yoker chat``.
 
   Extends :class:`Config` with session management fields. ``chat`` is the
@@ -47,8 +52,8 @@ class ChatConfig(Config):  # type: ignore[misc]
   prompt: str = ""
 
 
-@configclass(cmd="run", help="Run an agentic package non-interactively")  # type: ignore[arg-type]
-class RunConfig(Config):  # type: ignore[misc]
+@configclass(cmd="run", help="Run an agentic package non-interactively")  # type: ignore[misc, arg-type]
+class RunConfig(Config):
   """Config for ``yoker run``.
 
   Extends :class:`Config` with run-specific fields. The source to run, agent,
@@ -63,8 +68,8 @@ class RunConfig(Config):  # type: ignore[misc]
   dry_run: bool = False
 
 
-@configclass(cmd="loop", help="Run an agentic package at intervals")  # type: ignore[arg-type]
-class LoopConfig(RunConfig):  # type: ignore[misc]
+@configclass(cmd="loop", help="Run an agentic package at intervals")  # type: ignore[misc, arg-type]
+class LoopConfig(RunConfig):
   """Config for ``yoker loop``. Extends :class:`RunConfig` with loop fields."""
 
   interval: int = 300
@@ -72,15 +77,15 @@ class LoopConfig(RunConfig):  # type: ignore[misc]
   max_duration: int | None = None
 
 
-@configclass(cmd="inspect", help="Dump a report about a source without executing it")  # type: ignore[arg-type]
-class InspectConfig:  # type: ignore[misc]
+@configclass(cmd="inspect", help="Dump a report about a source without executing it")  # type: ignore[misc, arg-type]
+class InspectConfig:
   """Config for ``yoker inspect``. No base Config needed — read-only."""
 
   source: str = ""
 
 
-@configclass(cmd="init", help="Generate a default configuration file")  # type: ignore[arg-type]
-class InitConfig:  # type: ignore[misc]
+@configclass(cmd="init", help="Generate a default configuration file")  # type: ignore[misc, arg-type]
+class InitConfig:
   """Config for ``yoker init``. No base Config needed."""
 
   no_interactive: bool = False
@@ -88,8 +93,8 @@ class InitConfig:  # type: ignore[misc]
   force: bool = False
 
 
-@configclass(cmd="config", help="Display the effective configuration")  # type: ignore[arg-type]
-class ConfigCmdConfig(Config):  # type: ignore[misc]
+@configclass(cmd="config", help="Display the effective configuration")  # type: ignore[misc, arg-type]
+class ConfigCmdConfig(Config):
   """Config for ``yoker config``. Same fields as :class:`Config`; display only."""
 
   json: bool = False
@@ -97,8 +102,8 @@ class ConfigCmdConfig(Config):  # type: ignore[misc]
   reveal: bool = False
 
 
-@configclass(cmd="container", help="Generate container setup for an agentic package")  # type: ignore[arg-type]
-class ContainerConfig:  # type: ignore[misc]
+@configclass(cmd="container", help="Generate container setup for an agentic package")  # type: ignore[misc, arg-type]
+class ContainerConfig:
   """Config for ``yoker container``. No base Config needed."""
 
   source: str = ""

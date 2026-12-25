@@ -1,4 +1,22 @@
-## Unreleased
+## 0.14.0 — 2026-12-23
+
+### Changed
+- **Distribution renamed to `yoker-core`**: this package now publishes to
+  PyPI as **`yoker-core`** (the `yoker` name is reserved for the upcoming
+  top-level aggregator, which will depend on `yoker-core` and keep `uvx
+  yoker` working). Import package (`yoker`) and console script (`yoker`)
+  are unchanged — drop-in for existing users and SDK consumers.
+- **Per-call ollama clients survive event-loop switches** (fix `fa02456`)
+- **`Agent.process()` is safe across sequential event loops** (fix
+  `a7b5c0f`)
+- Dev tooling migrated to `[dependency-groups] dev`; `make env-dev`
+  resolves in a single `uv sync` step.
+- **pkgq removed from runtime dependencies**: pkgq is a plugin, loaded
+  dynamically when configured (`plugins = ["pkgq"]`); it was never an
+  import-time dependency, and its hard-coding dragged the legacy `yoker`
+  dist into environments via pkgq's own `yoker>=0.5.0` edge. Install pkgq
+  separately when needed. (An optional `plugins` extra will follow once
+  the top-level `yoker` aggregator package exists.)
 
 ### Added
 - **Plugin pipeline hooks**: plugins can observe every user message and

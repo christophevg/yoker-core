@@ -1,3 +1,12 @@
+.DEFAULT_GOAL := help
+
+# Standalone fallback: only when the shared utility include below is absent
+# (its sectioned help owns the `help` target then).
+ifeq ($(wildcard $(HOME)/.yoker/Makefile),)
+help: ## Show available targets
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  %-18s %s\n", $$1, $$2}' $(firstword $(MAKEFILE_LIST))
+endif
+
 UV_ARGS += --with-editable examples/plugins/demo
 -include ~/.yoker/Makefile
 
@@ -8,12 +17,11 @@ yoker:
 
 ## Environment
 
-env-dev: ## Install all dependencies (dev + docs)
-	uv sync --all-extras
-	uv pip install -e examples/plugins/demo
+env-dev: ## Install all dependencies (dev + docs + local demo plugin)
+	uv sync --all-extras --group dev
 
 env-run: ## Install runtime dependencies only
-	uv sync
+	uv sync --no-dev --no-group dev
 
 install-pythons: ## Install Python 3.11, 3.12, 3.13, 3.14
 	uv python install 3.11 3.12 3.13 3.14
@@ -44,7 +52,7 @@ lint: env-dev ## Check code for linting issues
 typecheck: env-dev ## Run type checking
 	uv run mypy src examples
 
-format-check: format lint typecheck  ## Run all quality checks
+format-check: lint typecheck  ## Verify code quality (no fixes applied)
 
 check: format-check test ## Run all quality checks and test
 

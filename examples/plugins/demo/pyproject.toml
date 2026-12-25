@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Demo plugin for Yoker - provides an echo tool, greeting skill, and demo agent"
 readme = "README.md"
 license = {text = "MIT"}
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [
   {name = "Christophe VG", email = "contact@christophe.vg"}
 ]
@@ -16,33 +16,33 @@ classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
   "Typing :: Typed",
 ]
 keywords = ["agent", "llm", "ollama", "ai", "harness", "plugin"]
 
 dependencies = [
-  "yoker>=0.4.0",
+  "yoker-core>=0.14.0",
 ]
 
 [tool.uv.sources]
-yoker = { workspace = true }
+yoker-core = { workspace = true }
 
 [project.urls]
-Homepage = "https://github.com/christophevg/yoker"
+Homepage = "https://github.com/christophevg/yoker-core"
 Documentation = "https://yoker.readthedocs.io/"
-Repository = "https://github.com/christophevg/yoker"
-Issues = "https://github.com/christophevg/yoker/issues"
+Repository = "https://github.com/christophevg/yoker-core"
+Issues = "https://github.com/christophevg/yoker-core/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["yoker_plugin_demo"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 indent-width = 2
 
 [tool.ruff.lint]
