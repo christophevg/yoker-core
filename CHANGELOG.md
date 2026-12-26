@@ -1,3 +1,25 @@
+## 0.14.1 — 2026-12-26
+
+### Added
+- **Command router** (DEC-21): a namespaced command framework at
+  `yoker.__main__`. `yoker version` and `yoker help` are stable
+  built-ins; packages register additional commands via their plugin
+  manifest (`PluginManifest.commands` → new `CommandSpec` dataclass),
+  namespaced by default (auto-derived from the dist name:
+  `yoker-cli` → `yoker cli …`; explicit namespaces always win). Flat
+  core commands (chat/run/loop/inspect/init/config/container) and the
+  bare-`yoker`→chat shortcut remain until 0.15.0. A known-but-absent
+  namespace (e.g. `yoker cli` without yoker-cli installed) prints a
+  `pip install <dist>` hint instead of a bare error.
+- `PluginManifest.config_sections` field (reserved for `yoker run`
+  command dispatch, P3.6).
+
+### Changed
+- **The `yoker` console script declaration moves to the aggregator**
+  (DEC-09/DEC-21): yoker-core no longer declares it; exactly one dist
+  declares the script at any time. `uvx yoker` behaves identically
+  (the aggregator is always co-installed).
+
 ## 0.14.0 — 2026-12-25
 
 ### Changed

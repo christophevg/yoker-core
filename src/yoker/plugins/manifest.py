@@ -14,6 +14,42 @@ if TYPE_CHECKING:
 
 
 @dataclass
+class CommandSpec:
+  """A CLI subcommand provided by a plugin or app package.
+
+  Declared inside a :class:`PluginManifest`'s ``commands`` list; the
+  yoker router (see :mod:`yoker.cli.router`) discovers installed
+  manifests and registers each spec as a subcommand.
+
+  Attributes:
+    name: Subcommand name as typed on the command line (e.g. ``chat``).
+    handler: Zero-argument callable invoked when the subcommand runs.
+      Receives no arguments in 0.14.x; config-backed subcommands read
+      their options/config via Clevis inside the handler.
+    config_class: Optional Clevis config dataclass for argument parsing.
+      Reserved for 0.15.x (argument parsing for manifest commands);
+      not consumed by the 0.14.x router.
+    help: One-line help text shown in subcommand listings.
+    default: When True, a bare invocation of the spec's namespace runs
+      this command (e.g. bare ``yoker`` runs the default top-level
+      command; bare ``yoker cli`` runs the group default).
+    namespace: Group this command registers under. Empty string means
+      top-level (``yoker <name>``); a non-empty value nests the command
+      under ``yoker <namespace> <name>``. When omitted (empty) AND the
+      manifest is provided by a package manifest, the router derives it
+      from the providing dist name (``yoker-cli`` -> ``cli``); explicit
+      values always win.
+  """
+
+  name: str
+  handler: Callable[..., Any]
+  config_class: type | None = None
+  help: str = ""
+  default: bool = False
+  namespace: str = ""
+
+
+@dataclass
 class PluginManifest:
   """Plugin manifest for declaring plugin components.
 
@@ -77,5 +113,19 @@ class PluginManifest:
   same trust class as plugin tools — and their contributions are approval-gated
   by default (§3.3)."""
 
+  commands: list[CommandSpec] = field(default_factory=list)
+  """CLI subcommands this package provides to the ``yoker`` router.
 
-__all__ = ["PluginManifest"]
+  Each entry is a :class:`CommandSpec`. The router discovers installed
+  package manifests and registers their commands as subcommands
+  (namespaced or top-level per the spec's ``namespace``). Plugins that
+  only add tools/skills leave this empty — old manifests without the
+  field parse unchanged (default empty list)."""
+
+  config_sections: dict[str, type] = field(default_factory=dict)
+  """Optional mapping of TOML config path names to config classes the
+  package wants injected (e.g. ``{"test": TestConfig}``). Consumed by
+  ``yoker run`` command dispatch (P3.6); reserved in 0.14.x."""
+
+
+__all__ = ["CommandSpec", "PluginManifest"]

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "yoker-core"
-version = "0.14.0"
+version = "0.14.1"
 description = "A Python-first agent harness framework with configurable tools and guardrails - one who yokes agents together"
 readme = "README.md"
 license = {text = "MIT"}
@@ -75,9 +75,6 @@ Homepage = "https://github.com/christophevg/yoker-core"
 Documentation = "https://yoker.readthedocs.io/"
 Repository = "https://github.com/christophevg/yoker-core"
 Issues = "https://github.com/christophevg/yoker-core/issues"
-
-[project.scripts]
-yoker = "yoker.__main__:main"
 
 [tool.hatch.build.targets.sdist]
 core-metadata-version = "2.4"
