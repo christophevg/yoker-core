@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated
 
 from structlog import get_logger
 
-from yoker.tools.annotations import Url
+from yoker.tools.annotations import Text, Url
 from yoker.tools.context import ToolContext
 from yoker.tools.schema import ToolResult
 from yoker.tools.web import WebFetchError
@@ -22,7 +22,7 @@ logger = get_logger(__name__)
 async def webfetch(
   url: Annotated[str, Url("URL to fetch")],
   ctx: ToolContext,
-  content_type: str = "markdown",
+  content_type: Annotated[str, Text("Content type: 'markdown', 'text', or 'html'.")] = "markdown",
   max_size_kb: int = 2048,
 ) -> ToolResult:
   """Fetch content from a web URL."""

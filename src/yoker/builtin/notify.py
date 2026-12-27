@@ -7,9 +7,11 @@ completed a long-running task.
 
 import asyncio
 import platform
+from typing import Annotated
 
 from structlog import get_logger
 
+from yoker.tools.annotations import Text
 from yoker.tools.schema import ToolResult
 
 logger = get_logger(__name__)
@@ -20,9 +22,12 @@ MAX_SUBTITLE_LENGTH = 100
 
 
 async def notify(
-  message: str,
-  title: str = "Yoker",
-  subtitle: str = "",
+  message: Annotated[str, Text("The notification body text (max 500 characters).")],
+  title: Annotated[str, Text("Notification title (max 100 characters, default 'Yoker').")] = "Yoker",
+  subtitle: Annotated[
+    str,
+    Text("Optional subtitle shown below the title (max 100 characters)."),
+  ] = "",
 ) -> ToolResult:
   """Send a macOS notification to alert the user.
 

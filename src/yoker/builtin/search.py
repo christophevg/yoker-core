@@ -170,14 +170,20 @@ async def search(
       "For 'filename' type: glob pattern (e.g., '*.py')"
     ),
   ] = "",
-  type: str = "content",
+  type: Annotated[str, Text("Search type - 'content' or 'filename'.")] = "content",
   max_results: int | None = None,  # None means use config default
   timeout_ms: int | None = None,  # None means use config default
   case_insensitive: bool = False,
   context_before: int = 0,
   context_after: int = 0,
-  include_pattern: str = "",
-  exclude_pattern: str = "",
+  include_pattern: Annotated[
+    str,
+    Text("Glob filter for files to search (empty = no filter)."),
+  ] = "",
+  exclude_pattern: Annotated[
+    str,
+    Text("Glob filter for files to skip (empty = no filter)."),
+  ] = "",
   count_only: bool = False,
   include_ignored: bool = False,
   include_binaries: bool = False,

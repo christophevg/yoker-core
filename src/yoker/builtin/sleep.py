@@ -5,9 +5,11 @@ specified duration. Useful for waiting between polls (e.g. CI status checks).
 """
 
 import asyncio
+from typing import Annotated
 
 from structlog import get_logger
 
+from yoker.tools.annotations import Text
 from yoker.tools.schema import ToolResult
 
 logger = get_logger(__name__)
@@ -18,7 +20,10 @@ MAX_SLEEP_SECONDS = 300
 
 async def sleep(
   seconds: int,
-  reason: str = "",
+  reason: Annotated[
+    str,
+    Text("Optional note explaining why the wait is needed (for logging and observability)."),
+  ] = "",
 ) -> ToolResult:
   """Pause execution for the given number of seconds.
 

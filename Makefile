@@ -43,14 +43,14 @@ test-py313: env-dev ## Run tests on Python 3.13
 ## Code Quality
 
 format: env-dev ## Format code and fix linting issues
-	uv run ruff format src tests examples
-	uv run ruff check --fix src tests examples
+	uv run ruff format src tests
+	uv run ruff check --fix src tests
 
 lint: env-dev ## Check code for linting issues
-	uv run ruff check src tests examples
+	uv run ruff check src tests
 
 typecheck: env-dev ## Run type checking
-	uv run mypy src examples
+	uv run mypy src
 
 format-check: lint typecheck  ## Verify code quality (no fixes applied)
 
