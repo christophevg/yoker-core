@@ -10,10 +10,11 @@ Validates the fixes for:
 import sys
 from pathlib import Path
 
-# Add examples/plugins to sys.path for testing
-EXAMPLES_PATH = Path(__file__).parent.parent / "examples" / "plugins"
-if str(EXAMPLES_PATH) not in sys.path:
-  sys.path.insert(0, str(EXAMPLES_PATH))
+# Add the synthetic fixture plugin's tree to sys.path (installed editable by
+# `make env-dev`; the path insert makes direct imports work in bare checkouts)
+FIXTURE_PATH = Path(__file__).parent / "fixtures" / "plugins" / "synthetic"
+if str(FIXTURE_PATH) not in sys.path:
+  sys.path.insert(0, str(FIXTURE_PATH))
 
 
 class TestAgentModelOverride:
@@ -265,40 +266,38 @@ class TestToolAvailability:
     assert registry.get("yoker:list") is not None
 
 
-class TestDemoAgentIntegration:
-  """Integration tests with demo plugin agent."""
+class TestSyntheticAgentIntegration:
+  """Integration tests with the synthetic fixture plugin agent."""
 
-  def test_demo_agent_loads_with_correct_model(self) -> None:
-    """Demo agent should have model from agent definition."""
+  def test_synthetic_agent_loads_with_correct_model(self) -> None:
+    """Fixture agent should have model from agent definition."""
     from yoker.plugins import load_plugin
 
-    plugin = load_plugin("yoker_plugin_demo")
+    plugin = load_plugin("yoker_plugin_synthetic")
 
     agents = plugin.agents
     assert len(agents) >= 1
-    # Be more specific: find agent with exact name "yoker_plugin_demo:demo"
-    demo_agent = next((a for a in agents if a.name == "yoker_plugin_demo:demo"), None)
-    assert demo_agent is not None
+    synth_agent = next((a for a in agents if a.name == "yoker_plugin_synthetic:synth"), None)
+    assert synth_agent is not None
 
     # Agent definition should have the model from frontmatter
-    assert demo_agent.model == "llama3.2:latest"
+    assert synth_agent.model == "fixture-model:latest"
 
-  def test_demo_agent_tool_namespacing(self) -> None:
-    """Demo agent tools should be namespaced correctly."""
+  def test_synthetic_agent_tool_namespacing(self) -> None:
+    """Fixture agent tools should be namespaced correctly."""
     from yoker.plugins import load_plugin
 
-    plugin = load_plugin("yoker_plugin_demo")
+    plugin = load_plugin("yoker_plugin_synthetic")
 
     agents = plugin.agents
 
-    # Be more specific: find agent with exact name "yoker_plugin_demo:demo"
-    demo_agent = next((a for a in agents if a.name == "yoker_plugin_demo:demo"), None)
-    assert demo_agent is not None
+    synth_agent = next((a for a in agents if a.name == "yoker_plugin_synthetic:synth"), None)
+    assert synth_agent is not None
 
     # Tools matching yoker builtins get yoker: prefix (not plugin namespace)
-    assert "yoker:read" in demo_agent.tools
-    # yoker_plugin_demo:echo should be present (plugin-specific tool)
-    echo_tools = [t for t in demo_agent.tools if "echo" in t]
-    assert len(echo_tools) == 1
-    # Should NOT have double namespacing like "yoker_plugin_demo:yoker_plugin_demo:echo"
-    assert "yoker_plugin_demo:yoker_plugin_demo:echo" not in demo_agent.tools
+    assert "yoker:read" in synth_agent.tools
+    # yoker_plugin_synthetic:synth_tool should be present (plugin-specific tool)
+    synth_tools = [t for t in synth_agent.tools if "synth_tool" in t]
+    assert len(synth_tools) == 1
+    # Should NOT have double namespacing
+    assert "yoker_plugin_synthetic:yoker_plugin_synthetic:synth_tool" not in synth_agent.tools

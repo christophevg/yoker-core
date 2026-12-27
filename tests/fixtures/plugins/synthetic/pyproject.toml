@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Test-fixture plugin for yoker-core's plugin-machinery tests (DEC-23).
+# DEV-ONLY: installed as an editable path dep by core's dev group — never
+# published, never a runtime dependency. Its only job is to exercise every
+# loading surface (manifest, tools, skills, agents, hooks, config_class).
+
+[project]
+name = "yoker-plugin-synthetic"
+version = "0.1.0"
+description = "Synthetic test-fixture plugin for yoker-core's test suite (never published)"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["yoker_plugin_synthetic"]

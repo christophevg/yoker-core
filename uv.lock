@@ -10,12 +10,6 @@ resolution-markers = [
     "python_full_version < '3.12'",
 ]
 
-[manifest]
-members = [
-    "yoker-core",
-    "yoker-plugin-demo",
-]
-
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -3916,7 +3910,7 @@ dev = [
     { name = "tox-uv" },
     { name = "twine" },
     { name = "types-pyyaml" },
-    { name = "yoker-plugin-demo" },
+    { name = "yoker-plugin-synthetic" },
 ]
 
 [package.metadata]
@@ -3952,19 +3946,13 @@ dev = [
     { name = "tox-uv", specifier = ">=1.26" },
     { name = "twine", specifier = ">=6.0.0" },
     { name = "types-pyyaml", specifier = ">=6.0" },
-    { name = "yoker-plugin-demo", editable = "examples/plugins/demo" },
+    { name = "yoker-plugin-synthetic", editable = "tests/fixtures/plugins/synthetic" },
 ]
 
 [[package]]
-name = "yoker-plugin-demo"
+name = "yoker-plugin-synthetic"
 version = "0.1.0"
-source = { editable = "examples/plugins/demo" }
-dependencies = [
-    { name = "yoker-core" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "yoker-core", editable = "." }]
+source = { editable = "tests/fixtures/plugins/synthetic" }
 
 [[package]]
 name = "zipp"

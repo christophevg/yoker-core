@@ -67,11 +67,16 @@ dev = [
   "build>=1.0.0",
   "twine>=6.0.0",
   "coveralls>=3.3.0",
-  "yoker-plugin-demo",
+  # DEV-ONLY test-fixture plugin (DEC-23): synthetic surface for the plugin
+  # machinery tests. Not published, not a runtime dep.
+  "yoker-plugin-synthetic",
 ]
 
 [tool.uv.sources]
-yoker-plugin-demo = { workspace = true }
+# DEV-ONLY path link (never published): the synthetic fixture plugin lives
+# inside the test tree and is installed editable into the dev venv so the
+# plugin loader can discover it like any installed plugin.
+yoker-plugin-synthetic = { path = "tests/fixtures/plugins/synthetic", editable = true }
 # DEV-ONLY path link (never published): resolves clevis to the sibling
 # checkout until clevis 0.8.0 (C4 parser= + C5 overrides=) publishes.
 clevis = { path = "../../clevis", editable = true }
@@ -168,9 +173,6 @@ base_python = ["python3.12"]
 
 [tool.tox.env.py314]
 base_python = ["python3.14"]
-
-[tool.uv.workspace]
-members = ["examples/plugins/demo"]
 
 [tool.pyright]
 reportUnusedCallResult = false

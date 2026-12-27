@@ -1,7 +1,14 @@
-"""Tests for demo_session.py module."""
+"""Tests for the events serialization API (serialize_event / deserialize_event).
+
+(Named test_demo_session.py historically, when these tests lived behind the
+scripts/demo_session.py demo runner; the DEC-22/23 strips moved the runner
+to yoker-examples and left these pure SDK tests in core, renamed honestly.)
+"""
+
+from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime  # noqa: F401 — used via datetime(…) in event fixtures
 from pathlib import Path
 from typing import Any
 

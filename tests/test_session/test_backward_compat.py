@@ -11,15 +11,10 @@ Verifies that:
 
 from __future__ import annotations
 
-import importlib
-from pathlib import Path
-
 import pytest
 
 from yoker.config import Config
 from yoker.core import Agent
-
-EXAMPLES_DIR = Path(__file__).resolve().parent.parent.parent / "examples"
 
 
 class TestSingleAgentWithoutSession:
@@ -55,26 +50,3 @@ class TestSingleAgentWithoutSession:
     assert handler in agent._event_handlers
 
 
-class TestExistingExamplesLoad:
-  """Existing examples must import without modification."""
-
-  def test_library_usage_imports(self) -> None:
-    """examples/library_usage.py imports cleanly."""
-    spec = importlib.util.spec_from_file_location(
-      "example_library_usage", EXAMPLES_DIR / "library_usage.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert hasattr(module, "main")
-    assert hasattr(module, "log_events")
-
-  def test_session_demo_imports(self) -> None:
-    """examples/session_demo.py imports cleanly."""
-    spec = importlib.util.spec_from_file_location(
-      "example_session_demo", EXAMPLES_DIR / "session_demo.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert hasattr(module, "main")

@@ -7,9 +7,9 @@ from yoker.plugins.loader import _load_manifest_skills, load_plugin
 
 def test_plugin_skills_are_loaded():
   """Test that skills from plugin manifest skills_dir are loaded."""
-  # demo plugin has skills_dir="skills" with one skill:
-  # - greeting (skills/greeting/SKILL.md)
-  plugin = load_plugin("yoker_plugin_demo")
+  # synthetic fixture plugin has skills_dir="skills" with one skill:
+  # - synth_skill (skills/synth_skill/SKILL.md)
+  plugin = load_plugin("yoker_plugin_synthetic")
 
   # Plugin should have loaded the skill from skills_dir
   assert len(plugin.skills) == 1, (
@@ -18,11 +18,11 @@ def test_plugin_skills_are_loaded():
 
   # Check that skill has correct name
   skill = plugin.skills[0]
-  assert skill.simple_name == "greeting", f"Expected skill 'greeting', got '{skill.simple_name}'"
+  assert skill.simple_name == "synth_skill", f"Expected skill 'synth_skill', got '{skill.simple_name}'"
 
   # Check that skill is properly namespaced
-  assert skill.namespace == "yoker_plugin_demo", (
-    f"Expected namespace 'yoker_plugin_demo', got '{skill.namespace}'"
+  assert skill.namespace == "yoker_plugin_synthetic", (
+    f"Expected namespace 'yoker_plugin_synthetic', got '{skill.namespace}'"
   )
 
 

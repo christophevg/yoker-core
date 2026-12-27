@@ -21,9 +21,7 @@ Standard targets (`build`, `check`, `clean`, `format`, `install`, `lint`, `publi
 ```
 check-all       Run all quality checks and test all
 clean-sessions  Delete session .jsonl files older than $(SESSION_MAX_AGE_DAYS) days
-demo            Generate main session screenshot (media/session.svg)
-demos           Generate all demo screenshots
-demos-to-docs   Copy generated demo files to docs/_static folder
+# Demo targets (demo/screenshots) live in the yoker-examples repo (DEC-23).
 docs-view       Build and open documentation
 docs            Build HTML documentation
 format-check    Run all quality checks
@@ -157,5 +155,5 @@ Common UI-related flags:
 1. Implement the `UIHandler` protocol in `src/yoker/ui/<name>.py`.
 2. Add the implementation to `src/yoker/ui/__init__.py` exports.
 3. Wire the handler in `src/yoker/__main__.py` `_create_ui()` if it should be selectable via `--ui-mode`.
-4. Add an example under `examples/` showing usage.
+4. Add a usage example in the yoker-examples repo showing it.
 5. Update this document and `README.md`.

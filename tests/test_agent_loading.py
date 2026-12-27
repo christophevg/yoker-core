@@ -39,16 +39,13 @@ class TestAgentDefinitionFileValidation:
 
   def test_valid_file_path_loads_successfully(self):
     """Test that valid file path loads successfully."""
-    # Use existing example agent
-    agent_path = Path("examples/agents/markdown.md")
-    if agent_path.exists():
-      from yoker.config import Config
+    # Use the synthetic test fixture agent (DEC-23: examples/ moved out of core)
+    agent_path = Path(__file__).parent / "fixtures" / "agents" / "fixture_agent.md"
+    from yoker.config import Config
 
-      agent = Agent(config=Config(), agent_path=agent_path)
-      assert agent.definition is not None
-      assert agent.definition.name == "file:markdown"
-    else:
-      pytest.skip("Example agent file not found")
+    agent = Agent(config=Config(), agent_path=agent_path)
+    assert agent.definition is not None
+    assert agent.definition.name == "file:fixture-agent"
 
   def test_config_definition_validates_file_exists(self):
     """Test that config.agents.definition validates file existence."""

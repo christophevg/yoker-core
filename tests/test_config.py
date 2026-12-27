@@ -447,36 +447,6 @@ class TestClevisIntegration:
     assert custom_config.harness.name == "test-harness"
     assert custom_config.harness.version == "2.0"
 
-
-class TestExampleConfig:
-  """Tests for example configuration file."""
-
-  def test_example_config_loads(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test that example configuration file loads successfully."""
-    from unittest.mock import patch
-
-    example_path = Path(__file__).parent.parent / "examples" / "yoker.toml"
-    if not example_path.exists():
-      pytest.skip("Example config not found")
-
-    # Change to temp directory to avoid loading project config
-    monkeypatch.chdir(tmp_path)
-
-    # Mock Path.home() to prevent finding home config
-    with patch.object(Path, "home", return_value=tmp_path / "home"):
-      # Use LOG security action to allow world-writable temp dirs on Windows
-      security = SecurityConfig(
-        file_permissions=SecurityAction.LOG,
-        directory_permissions=SecurityAction.LOG,
-      )
-      # With Clevis, we can load from a specific file
-      config = get_config(Config, name="yoker", cli=False, security=security)
-      assert isinstance(config, Config)
-      # Default config has the standard values (no config files in tmp_path)
-      assert config.harness.name == "yoker"
-      assert config.backend.provider == "ollama"
-
-
 class TestSingleDefaultModel:
   """Guard against duplicate default-model literals (MBI-002 task 2.0).
 

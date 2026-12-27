@@ -46,8 +46,6 @@ with `uv run`.
 | `make format` | Format code and fix linting issues |
 | `make format-check` | Run all quality checks without fixing |
 | `make check` | Run all quality checks (format + lint + typecheck + test) |
-| `make demos` | Generate all demo screenshots |
-| `make demos-to-docs` | Copy demo screenshots to `docs/_static/` |
 | `make docs` | Build HTML documentation |
 | `make docs-view` | Build and open documentation in browser |
 | `make build` | Build distribution packages |

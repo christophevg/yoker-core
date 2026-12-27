@@ -20,14 +20,15 @@ def pytest_configure(config):
 def pytest_collection_modifyitems(config, items):
   """Fail fast with a clear message when the environment is incomplete.
 
-  yoker-plugin-demo is a workspace member installed by `make env-dev` (and
-  by tox's uv sync per leg). A bare `pytest` in a fresh clone without it
-  aborts here, pointing at the documented setup step.
+  The synthetic fixture plugin (yoker-plugin-synthetic) is installed by
+  `make env-dev` (and by tox's uv sync per leg) as a DEV-ONLY editable
+  path dep from tests/fixtures/. A bare `pytest` in a fresh clone without
+  the dev group aborts here, pointing at the documented setup step.
   """
   try:
-    import yoker_plugin_demo  # noqa: F401
+    import yoker_plugin_synthetic  # noqa: F401
   except ModuleNotFoundError:
     raise pytest.UsageError(
-      "yoker-plugin-demo is not installed. Run `make env-dev` first "
-      "(tests require the demo plugin workspace member)."
+      "yoker-plugin-synthetic is not installed. Run `make env-dev` first "
+      "(tests require the synthetic fixture plugin dev dependency)."
     ) from None

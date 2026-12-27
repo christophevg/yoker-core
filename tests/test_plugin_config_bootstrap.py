@@ -42,16 +42,16 @@ def _write_toml(toml: str, tmp_path: Path) -> None:
   (tmp_path / "yoker.toml").write_text(toml, encoding="utf-8")
 
 
-# Standard TOML prologue: enable plugins, configure the demo plugin, trust it.
-DEMO_PLUGIN_TOML = (
-  '[plugins]\nenabled = true\npackages = ["yoker_plugin_demo"]\n'
-  "\n[plugins.trusted]\nyoker_plugin_demo = true\n"
+# Standard TOML prologue: enable plugins, configure the fixture plugin, trust it.
+SYNTH_PLUGIN_TOML = (
+  '[plugins]\nenabled = true\npackages = ["yoker_plugin_synthetic"]\n'
+  "\n[plugins.trusted]\nyoker_plugin_synthetic = true\n"
 )
 
 
-def _demo_toml(tool_table: str, tmp_path: Path) -> None:
-  """Write the standard demo-plugin TOML plus an extra [tools.…] table."""
-  _write_toml(DEMO_PLUGIN_TOML + "\n" + tool_table, tmp_path)
+def _synth_toml(tool_table: str, tmp_path: Path) -> None:
+  """Write the standard fixture-plugin TOML plus an extra [tools.…] table."""
+  _write_toml(SYNTH_PLUGIN_TOML + "\n" + tool_table, tmp_path)
 
 
 class TestAugmentedSchema:
@@ -66,21 +66,23 @@ class TestAugmentedSchema:
 
     assert augmented_config_class(Config) is Config
 
-  def test_demo_plugin_field_added(self, tmp_path: Path) -> None:
-    """Demo plugin manifest config_class yields a typed tools field."""
+  def test_synthetic_plugin_field_added(self, tmp_path: Path) -> None:
+    """Fixture plugin manifest config_class yields a typed tools field."""
     from dataclasses import fields
 
-    from yoker_plugin_demo import DemoPluginConfig
+    from yoker_plugin_synthetic import SyntheticPluginConfig
 
     from yoker.config import Config
     from yoker.config.plugin_bootstrap import augmented_config_class
 
-    _demo_toml("", tmp_path)
+    _synth_toml("", tmp_path)
 
     augmented = augmented_config_class(Config)
     tools_field = next(f for f in fields(augmented) if f.name == "tools")
-    plugin_field = next(f for f in fields(tools_field.type) if f.name == "yoker_plugin_demo")
-    assert plugin_field.type is DemoPluginConfig
+    plugin_field = next(
+      f for f in fields(tools_field.type) if f.name == "yoker_plugin_synthetic"
+    )
+    assert plugin_field.type is SyntheticPluginConfig
 
   def test_collision_skips_plugin(self, tmp_path: Path) -> None:
     """A plugin field name colliding with a built-in ToolsConfig field is skipped."""
@@ -89,7 +91,7 @@ class TestAugmentedSchema:
     from yoker.config import ToolsConfig
     from yoker.config.plugin_bootstrap import _augmented_tools_config
 
-    _demo_toml("", tmp_path)
+    _synth_toml("", tmp_path)
 
     # Pretend the discovery returned a name that ToolsConfig already has.
     with patch(
@@ -102,19 +104,20 @@ class TestAugmentedSchema:
 class TestConfigLoaders:
   """All four loaders populate typed plugin config instances (canary)."""
 
-  def test_get_yoker_config_loads_demo_plugin_config(self, tmp_path: Path) -> None:
-    """get_yoker_config: TOML [tools.yoker_plugin_demo.echo] -> typed instance."""
-    from yoker_plugin_demo import DemoPluginConfig
+  def test_get_yoker_config_loads_synthetic_plugin_config(self, tmp_path: Path) -> None:
+    """get_yoker_config: TOML [tools.yoker_plugin_synthetic.synth_tool] -> typed instance."""
+    from yoker_plugin_synthetic import SyntheticPluginConfig, SynthToolConfig
 
     from yoker.config import get_yoker_config
 
-    _demo_toml('[tools.yoker_plugin_demo.echo]\nprefix = "Custom: "\n', tmp_path)
+    _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Custom: "\n', tmp_path)
 
     config = get_yoker_config()
 
-    plugin_config = config.tools.yoker_plugin_demo
-    assert isinstance(plugin_config, DemoPluginConfig)
-    assert plugin_config.echo.prefix == "Custom: "
+    plugin_config = config.tools.yoker_plugin_synthetic
+    assert isinstance(plugin_config, SyntheticPluginConfig)
+    assert isinstance(plugin_config.synth_tool, SynthToolConfig)
+    assert plugin_config.synth_tool.prefix == "Custom: "
 
   def test_hermetic_mode_ignores_host_and_project_config(self, tmp_path: Path) -> None:
     """user=False + project=False: a present ./yoker.toml is ignored entirely.
@@ -127,22 +130,22 @@ class TestConfigLoaders:
     from yoker.config import get_yoker_config
 
     _write_toml(
-      '[harness]\nname = "host-marker"\n\n' + DEMO_PLUGIN_TOML + "\n"
-      '[tools.yoker_plugin_demo.echo]\nprefix = "Host: "\n',
+      '[harness]\nname = "host-marker"\n\n' + SYNTH_PLUGIN_TOML + "\n"
+      '[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Host: "\n',
       tmp_path,
     )
 
     config = get_yoker_config(user=False, project=False)
 
     assert config.harness.name == "yoker"  # default — host marker not loaded
-    assert not hasattr(config.tools, "yoker_plugin_demo")  # probe skipped
+    assert not hasattr(config.tools, "yoker_plugin_synthetic")  # probe skipped
 
-  def test_load_subcommand_config_loads_demo_plugin_config(self, tmp_path: Path) -> None:
+  def test_load_subcommand_config_loads_synthetic_plugin_config(self, tmp_path: Path) -> None:
     """load_subcommand_config: same TOML through the subcommand path (canary 2)."""
     import yoker.commands.config_cmd
     from yoker.config.loader import load_subcommand_config
 
-    _demo_toml('[tools.yoker_plugin_demo.echo]\nprefix = "Sub: "\n', tmp_path)
+    _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Sub: "\n', tmp_path)
     # Pop contract: the umbrella already consumed the command token — the
     # loader sees token-less argv (bare @configclass parses root-level TOML).
     sys.argv = ["yoker"]
@@ -151,17 +154,17 @@ class TestConfigLoaders:
       yoker.commands.config_cmd.ConfigCmdConfig,
     )
 
-    plugin_config = config.tools.yoker_plugin_demo
-    assert plugin_config.echo.prefix == "Sub: "
+    plugin_config = config.tools.yoker_plugin_synthetic
+    assert plugin_config.synth_tool.prefix == "Sub: "
 
-  def test_load_subcommand_config_with_overrides_loads_demo_plugin_config(
+  def test_load_subcommand_config_with_overrides_loads_synthetic_plugin_config(
     self, tmp_path: Path
   ) -> None:
     """load_subcommand_config(overrides=...): same TOML via C5 overrides (canary 3)."""
     import yoker.commands.config_cmd
     from yoker.config.loader import load_subcommand_config
 
-    _demo_toml('[tools.yoker_plugin_demo.echo]\nprefix = "Manifest: "\n', tmp_path)
+    _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Manifest: "\n', tmp_path)
     # Pop contract: the umbrella already consumed the command token.
     sys.argv = ["yoker"]
 
@@ -170,15 +173,15 @@ class TestConfigLoaders:
       overrides={},
     )
 
-    plugin_config = config.tools.yoker_plugin_demo
-    assert plugin_config.echo.prefix == "Manifest: "
+    plugin_config = config.tools.yoker_plugin_synthetic
+    assert plugin_config.synth_tool.prefix == "Manifest: "
 
-  def test_get_yoker_config_with_manifest_loads_demo_plugin_config(self, tmp_path: Path) -> None:
+  def test_get_yoker_config_with_manifest_loads_synthetic_plugin_config(self, tmp_path: Path) -> None:
     """get_yoker_config_with_manifest: same TOML through the manifest cascade (canary 4)."""
     import yoker.config
     from yoker.plugins.file_manifest import load_file_manifest
 
-    _demo_toml('[tools.yoker_plugin_demo.echo]\nprefix = "Run: "\n', tmp_path)
+    _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Run: "\n', tmp_path)
     manifest_path = tmp_path / "agent.toml"
     manifest_path.write_text('[run]\nprompt = "hello"\n', encoding="utf-8")
 
@@ -186,8 +189,8 @@ class TestConfigLoaders:
 
     loaded = load_file_manifest(manifest_path)
     assert loaded is not None and run_config.prompt == "hello"
-    tools_cfg = config.tools.yoker_plugin_demo
-    assert tools_cfg.echo.prefix == "Run: "
+    tools_cfg = config.tools.yoker_plugin_synthetic
+    assert tools_cfg.synth_tool.prefix == "Run: "
 
   def test_bad_typed_toml_value_raises_clear_error(self, tmp_path: Path) -> None:
     """A wrong-typed TOML value fails the load with a ConfigError, not silence."""
@@ -195,7 +198,7 @@ class TestConfigLoaders:
 
     from yoker.config import get_yoker_config
 
-    _demo_toml("[tools.yoker_plugin_demo.echo]\nprefix = 42\n", tmp_path)
+    _synth_toml("[tools.yoker_plugin_synthetic.synth_tool]\nprefix = 42\n", tmp_path)
 
     with pytest.raises(ConfigError):
       get_yoker_config()
@@ -204,28 +207,28 @@ class TestConfigLoaders:
 class TestRuntimeResolution:
   """_build_tool_context resolves plugin tool config via ctx (TODO 7.2 STEP 5)."""
 
-  def test_agent_invokes_echo_with_custom_prefix(self, tmp_path: Path) -> None:
-    """End-to-end: Agent + demo tool -> ctx.config is the plugin-top config."""
-    from yoker_plugin_demo import DemoPluginConfig
+  def test_agent_invokes_synth_tool_with_custom_prefix(self, tmp_path: Path) -> None:
+    """End-to-end: Agent + fixture tool -> ctx.config is the plugin-top config."""
+    from yoker_plugin_synthetic import SyntheticPluginConfig
 
     from yoker.config import get_yoker_config
     from yoker.core import Agent
     from yoker.core._processing import _build_tool_context
 
-    _demo_toml('[tools.yoker_plugin_demo.echo]\nprefix = "Custom: "\n', tmp_path)
+    _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Custom: "\n', tmp_path)
 
     config = get_yoker_config()
     agent = Agent(config=config)
 
-    spec = agent.tools.get("yoker_plugin_demo:echo")
+    spec = agent.tools.get("yoker_plugin_synthetic:synth_tool")
     assert spec is not None
 
-    # Build the echo tool's ToolContext and execute the tool through it.
+    # Build the synth tool's ToolContext and execute the tool through it.
     # ctx.config is the plugin's TOP-LEVEL instance; the tool navigates
     # its own hierarchy (no harness field-naming convention).
     ctx = _build_tool_context(agent, spec)
-    assert isinstance(ctx.config, DemoPluginConfig)
-    result = spec.execute(message="Hi", ctx=ctx)
+    assert isinstance(ctx.config, SyntheticPluginConfig)
+    result = spec.execute(text="Hi", ctx=ctx)
     assert result == "Custom: Hi"
 
   def test_built_in_tool_config_unchanged(self, tmp_path: Path) -> None:
@@ -257,36 +260,36 @@ class TestPluginEnabledGating:
     from yoker.config import get_yoker_config
     from yoker.core import Agent
 
-    _demo_toml("[tools.yoker_plugin_demo]\nenabled = false\n", tmp_path)
+    _synth_toml("[tools.yoker_plugin_synthetic]\nenabled = false\n", tmp_path)
 
     config = get_yoker_config()
     agent = Agent(config=config)
 
-    assert agent.tools.get("yoker_plugin_demo:echo") is None
+    assert agent.tools.get("yoker_plugin_synthetic:synth_tool") is None
 
   def test_per_tool_enabled_false_drops_that_tool(self, tmp_path: Path) -> None:
     """[tools.<plugin>.<tool>] enabled = false drops only that tool."""
     from yoker.config import get_yoker_config
     from yoker.core import Agent
 
-    _demo_toml("[tools.yoker_plugin_demo.echo]\nenabled = false\n", tmp_path)
+    _synth_toml("[tools.yoker_plugin_synthetic.synth_tool]\nenabled = false\n", tmp_path)
 
     config = get_yoker_config()
     agent = Agent(config=config)
 
-    assert agent.tools.get("yoker_plugin_demo:echo") is None
+    assert agent.tools.get("yoker_plugin_synthetic:synth_tool") is None
 
   def test_plugin_enabled_true_keeps_tools(self, tmp_path: Path) -> None:
     """Explicit enabled = true keeps plugin tools registered."""
     from yoker.config import get_yoker_config
     from yoker.core import Agent
 
-    _demo_toml("[tools.yoker_plugin_demo]\nenabled = true\n", tmp_path)
+    _synth_toml("[tools.yoker_plugin_synthetic]\nenabled = true\n", tmp_path)
 
     config = get_yoker_config()
     agent = Agent(config=config)
 
-    assert agent.tools.get("yoker_plugin_demo:echo") is not None
+    assert agent.tools.get("yoker_plugin_synthetic:synth_tool") is not None
 
   def test_filter_plugin_tools_direct(self, tmp_path: Path) -> None:
     """Direct gating tests for _filter_plugin_tools with a fake augmented config."""

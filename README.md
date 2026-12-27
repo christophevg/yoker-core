@@ -569,35 +569,7 @@ Based on my analysis, here's what I found...
 
 ### Demo Session Script
 
-Generate terminal screenshots for documentation from Markdown script files:
-
-```bash
-# Run default demo script (demos/session.md)
-python scripts/demo_session.py
-
-# Run a specific demo script
-python scripts/demo_session.py --script demos/list-tool.md
-
-# Run all demo scripts in a directory
-python scripts/demo_session.py --scripts-dir demos/
-
-# Real LLM + log conversation for replay
-python scripts/demo_session.py --script demos/session.md --log
-
-# Replay from log (no LLM calls)
-python scripts/demo_session.py --script demos/session.md --replay
-
-# With an agent definition
-python scripts/demo_session.py --script demos/session.md --agent examples/agents/markdown.md
-```
-
-Or via Makefile targets:
-
-```bash
-make demo          # Generate main session screenshot
-make demos         # Generate all demo screenshots
-make demos-to-docs # Copy generated screenshots to docs/_static/
-```
+Demo scripts moved to the [yoker-examples](https://github.com/christophevg/yoker-examples) repo (DEC-23) — see that repo for generating terminal screenshots for documentation.
 
 ## Configuration
 

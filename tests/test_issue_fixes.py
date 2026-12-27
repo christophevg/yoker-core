@@ -5,14 +5,6 @@ Validates the fixes for:
 2. Tool availability check (yoker:read resolves to read in registry)
 """
 
-import sys
-from pathlib import Path
-
-# Add examples/plugins to sys.path for testing
-EXAMPLES_PATH = Path(__file__).parent.parent / "examples" / "plugins"
-if str(EXAMPLES_PATH) not in sys.path:
-  sys.path.insert(0, str(EXAMPLES_PATH))
-
 
 class TestIssue1AgentModelOverride:
   """Issue 1: Agent model not being applied."""

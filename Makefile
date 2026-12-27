@@ -58,12 +58,6 @@ check: format-check test ## Run all quality checks and test
 
 check-all: format-check test-all ## Run all quality checks and test all
 
-size:
-	@echo "src/"
-	@find src/ | grep "\.py$$" | xargs wc -l | sort -rn | head -10
-	@echo "tests/"
-	@find tests/ | grep "\.py$$" | xargs wc -l | sort -rn | head -10
-
 usage:
 	uv run python scripts/usage_report.py
 
@@ -79,20 +73,6 @@ docs: env-dev ## Build HTML documentation
 
 docs-view: docs ## Build and open documentation
 	open docs/_build/html/index.html
-
-## Demo Screenshots
-
-DEMO ?= session
-
-demo: ## Generate main session screenshot (media/session.svg)
-	uv run python scripts/demo_session.py --script demos/$(DEMO).md
-
-demos: ## Generate all demo screenshots
-	uv run $(UV_ARGS) python scripts/demo_session.py --scripts-dir demos/
-
-demos-to-docs:  ## Copy the generated demo files to the docs/_static folder
-	cp media/demo-*.svg docs/_static/
-	cp media/session.svg docs/_static/
 
 ## Build & Publish
 
