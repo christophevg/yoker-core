@@ -39,6 +39,7 @@ from yoker.config import (
   Config,
   GeminiConfig,
   OpenAIConfig,
+  get_yoker_config,
 )
 from yoker.context import ContextManager
 from yoker.core import Agent
@@ -133,12 +134,17 @@ def _build_config_and_definition(
   mapping. Does NOT own plugins-to-config application (agent()-only), skill
   filtering, context-manager construction, or Session/Agent wiring.
   """
-  # base config: explicit > Config() when overrides needed > None (filesystem discovery)
+  # base config: explicit > discovered-from-filesystem > None (agent-side discovery)
   needs_overrides = model is not None or provider is not None
   if config is not None:
     base: Config | None = config
   elif require_config or needs_overrides:
-    base = Config()
+    # Discover the real layered config (defaults <- ~/.yoker.toml <- ./yoker.toml,
+    # with dev/test security bypass). A bare ``Config()`` here would hold pure
+    # dataclass defaults — enabled=False — and gate against a config that never
+    # consulted the user's files (found when the yoker-examples session demo
+    # raised ConfigurationError("enabled") despite a valid ~/.yoker.toml).
+    base = get_yoker_config()
   else:
     base = None
 
