@@ -315,7 +315,7 @@ class UIHandler(Protocol):
   # Protocol member. Unlike ``agent_spawned``/``agent_finished`` (which are
   # dispatched via :class:`yoker.ui.bridge.UIBridge`), ``confirm_approval`` is
   # wired directly onto ``Agent._approval_handler`` by
-  # ``yoker.cli.chat._wire_approval_handler`` and awaited from
+  # ``yoker_cli.chat._wire_approval_handler`` and awaited from
   # ``yoker.core._processing._maybe_approve_protected`` (with ``kind="file"``)
   # and from ``yoker.builtin.git._check_approval`` (with ``kind="git"``) —
   # :class:`UIBridge` is not involved. The wiring is gated by ``hasattr(ui,

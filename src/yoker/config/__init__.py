@@ -52,6 +52,11 @@ from typing import TYPE_CHECKING, Literal, cast
 
 from clevis import SecurityAction, SecurityConfig, get_config
 
+from yoker.config.loader import (
+  check_enabled,  # noqa: F401 — re-exported for the enabled gate (DEC-22 relocation)
+  get_security_config,
+  load_subcommand_config,  # noqa: F401 — re-exported
+)
 from yoker.config.providers import (
   AnthropicConfig,
   AnthropicParameters,
@@ -781,7 +786,7 @@ class GitToolConfig(ToolConfig):
   user confirmation). Operations in ``allowed_commands`` but not in
   ``auto_permission`` require interactive approval via the
   ``_approval_handler`` (wired in interactive mode by
-  :func:`yoker.cli.chat._wire_approval_handler`). In batch mode
+  :func:`yoker_cli.chat._wire_approval_handler`). In batch mode
   (no handler wired), they are blocked — fail-safe.
 
   To enable autonomous commits in a trusted workflow, add ``"commit"``
@@ -1535,4 +1540,7 @@ __all__ = [
   # Helper function
   "get_yoker_config",
   "get_yoker_config_with_manifest",
+  # Command config loading (loader.py)
+  "get_security_config",
+  "load_subcommand_config",
 ]

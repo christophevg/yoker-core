@@ -695,9 +695,27 @@ def _import_tools_module(tools_module: str, folder: Path) -> list[Any]:
   return tools
 
 
+def safe_cleanup(obj: Any) -> None:
+  """Run the cleanup hook if present (removes temp dirs for github/zip sources).
+
+  Works for any object exposing an optional ``cleanup`` callable
+  (:class:`ResolvedSource` or :class:`LoadedSource`). Failures are logged, not
+  propagated — cleanup is best-effort during error shutdown.
+  """
+  cleanup = getattr(obj, "cleanup", None)
+  if cleanup is not None:
+    try:
+      cleanup()
+    except Exception:
+      from structlog import get_logger
+
+      get_logger(__name__).warning("source_cleanup_failed", error="cleanup raised")
+
+
 __all__ = [
   "LoadedSource",
   "ResolvedSource",
   "load_source",
   "resolve_source",
+  "safe_cleanup",
 ]

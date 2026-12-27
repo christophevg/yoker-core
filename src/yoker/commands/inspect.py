@@ -1,8 +1,9 @@
-"""``yoker inspect <source>`` subcommand handler — read-only source report.
+"""``yoker inspect`` command handler — read-only source report.
 
-Resolves a source via :func:`yoker.cli.sources.resolve_source` (phase 1 only —
-metadata, no imports, no code execution) and displays a human-readable report
-about what the source contains, uses, and does.
+Entered post-pop: the umbrella pops the ``inspect`` token before calling
+:func:`main`. Resolves a source via :func:`yoker.sources.resolve_source`
+(phase 1 only — metadata, no imports, no code execution) and displays a
+human-readable report about what the source contains, uses, and does.
 
 Security: this command is **read-only**. It does NOT import ``tools_module``,
 does NOT call :func:`load_source`, and does NOT require the trust gate. Skills
@@ -18,18 +19,26 @@ import sys
 from pathlib import Path
 from typing import TextIO
 
+from clevis import configclass
 from structlog import get_logger
 
-from yoker.cli.commands import InspectConfig
-from yoker.cli.shared import abort, load_subcommand_config, safe_cleanup
-from yoker.cli.sources import ResolvedSource, resolve_source
+from yoker.commands import abort
+from yoker.config import load_subcommand_config
 from yoker.exceptions import YokerError
+from yoker.sources import ResolvedSource, resolve_source, safe_cleanup
 
 logger = get_logger(__name__)
 
 
-def run_inspect() -> None:
-  """Run the ``yoker inspect <source>`` subcommand.
+@configclass
+class InspectConfig:
+  """Config for ``yoker inspect``. Bare registration — read-only command."""
+
+  source: str = ""
+
+
+def main() -> None:
+  """Run the ``yoker inspect`` command.
 
   Loads :class:`InspectConfig` via Clevis, resolves the source (phase 1 only),
   prints a read-only report, and exits. No trust gate, no code execution.
@@ -40,7 +49,10 @@ def run_inspect() -> None:
     abort(f"Error: {e}\n", 1)
 
   if not config.source:
-    abort("Error: yoker inspect requires a source. Usage: yoker inspect <source>\n", 1)
+    abort(
+      "Error: yoker inspect requires a source. Usage: yoker inspect --source <source>\n",
+      1,
+    )
 
   # Phase 1: resolve source (metadata only — safe, no code execution).
   try:
@@ -196,4 +208,4 @@ def _read_dependencies(resolved: ResolvedSource) -> str:
     return f"(error reading pyproject.toml: {e})"
 
 
-__all__ = ["run_inspect"]
+__all__ = ["main"]

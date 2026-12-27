@@ -1,9 +1,10 @@
-"""``yoker config`` subcommand handler — display the effective configuration.
+"""``yoker config`` command handler — display the effective configuration.
 
-Loads the merged config (user TOML + project TOML + CLI args) and prints it as
-TOML (default) or JSON (``--json``). The ``--show-path`` flag also prints the
-config file path(s). API keys are masked by default; ``--reveal`` shows them
-in full.
+Entered post-pop: the umbrella pops the ``config`` token before calling
+:func:`main`. Loads the merged config (user TOML + project TOML + CLI args)
+and prints it as TOML (default) or JSON (``--json``). The ``--show-path``
+flag also prints the config file path(s). API keys are masked by default;
+``--reveal`` shows them in full.
 
 Security:
   - ``api_key`` values are masked (``***`` or last-4) unless ``--reveal`` is
@@ -17,19 +18,27 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from clevis import SecurityError
+from clevis import SecurityError, configclass
 
-from yoker.cli.commands import ConfigCmdConfig
-from yoker.cli.shared import abort, load_subcommand_config
-from yoker.config import Config
+from yoker.commands import abort
+from yoker.config import Config, load_subcommand_config
 from yoker.config.writer import render_config_toml
 
 # Provider config attributes that carry an ``api_key`` field.
 _PROVIDER_CONFIGS = ("ollama", "openai", "anthropic", "gemini", "generic")
 
 
-def run_config_cmd() -> None:
-  """Run the ``yoker config`` subcommand.
+@configclass
+class ConfigCmdConfig(Config):
+  """Config for ``yoker config``. Same fields as :class:`Config`; display only."""
+
+  json: bool = False
+  show_path: bool = False
+  reveal: bool = False
+
+
+def main() -> None:
+  """Run the ``yoker config`` command.
 
   Loads :class:`ConfigCmdConfig` via Clevis (which extends :class:`Config` with
   ``json``, ``show_path``, ``reveal`` display flags), masks API keys unless
@@ -137,4 +146,4 @@ def _dataclass_to_dict(obj: Any) -> Any:
   return obj
 
 
-__all__ = ["run_config_cmd"]
+__all__ = ["main"]

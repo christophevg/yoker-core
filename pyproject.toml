@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "yoker-core"
-version = "0.14.1"
+version = "0.15.0"
 description = "A Python-first agent harness framework with configurable tools and guardrails - one who yokes agents together"
 readme = "README.md"
 license = {text = "MIT"}
@@ -39,6 +39,12 @@ dependencies = [
   "pyfiglet>=1.0.4",
 ]
 
+[project.entry-points."yoker.commands"]
+inspect = "yoker.commands.inspect"
+container = "yoker.commands.container"
+init = "yoker.commands.init"
+config = "yoker.commands.config_cmd"
+
 [project.optional-dependencies]
 docs = [
   "sphinx>=7.0.0",
@@ -69,6 +75,9 @@ dev = [
 
 [tool.uv.sources]
 yoker-plugin-demo = { workspace = true }
+# DEV-ONLY path link (never published): resolves clevis to the sibling
+# checkout until clevis 0.8.0 (C4 parser= + C5 overrides=) publishes.
+clevis = { path = "../../clevis", editable = true }
 
 [project.urls]
 Homepage = "https://github.com/christophevg/yoker-core"

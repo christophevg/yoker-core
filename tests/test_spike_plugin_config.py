@@ -237,7 +237,7 @@ def test_configclass_subclass_augmentation_preserves_factory_metadata() -> None:
   """
   from clevis import configclass, get_factory
 
-  from yoker.cli.commands import ConfigCmdConfig
+  from yoker.commands.config_cmd import ConfigCmdConfig
 
   factory = get_factory(ConfigCmdConfig)
   aug_tools, _ = _augmented_classes()

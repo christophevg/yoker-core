@@ -7,12 +7,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from yoker.cli.config_cmd import _mask_value
-from yoker.cli.init import (
+from yoker.commands.config_cmd import _mask_value
+from yoker.commands.init import (
   _confirm_overwrite,
   _resolve_path,
   _write_default_config,
-  run_init,
+  main,
 )
 
 # Windows lacks Unix path semantics (no /etc, /usr) and chmod permission bits.
@@ -24,7 +24,7 @@ class TestResolvePath:
 
   def test_default_path_is_home_yoker_toml(self, tmp_path, monkeypatch):
     """When --path is not given, default to ~/.yoker.toml."""
-    monkeypatch.setattr("yoker.cli.init._default_config_path", lambda: tmp_path / ".yoker.toml")
+    monkeypatch.setattr("yoker.commands.init._default_config_path", lambda: tmp_path / ".yoker.toml")
     result = _resolve_path(None)
     assert result == tmp_path / ".yoker.toml"
 
@@ -150,8 +150,8 @@ class TestRunInit:
     init_config.path = str(target)
     init_config.force = False
 
-    monkeypatch.setattr("yoker.cli.init.load_subcommand_config", lambda cls: init_config)
-    run_init()
+    monkeypatch.setattr("yoker.commands.init.load_subcommand_config", lambda cls: init_config)
+    main()
     assert target.exists()
     mode = stat.S_IMODE(os.stat(target).st_mode)
     # Windows chmod doesn't honor Unix permission bits (files default to 0o666).

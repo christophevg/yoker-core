@@ -32,10 +32,10 @@ class TestEnabledDefault:
 
 
 class TestCheckEnabledCLIGate:
-  """cli.shared.check_enabled aborts when enabled is False (non-dev mode)."""
+  """config.loader.check_enabled aborts when enabled is False (non-dev mode)."""
 
   def test_aborts_when_disabled(self) -> None:
-    from yoker.cli.shared import check_enabled
+    from yoker.config.loader import check_enabled
 
     config = Config(enabled=False)
     clean_env = {
@@ -47,14 +47,14 @@ class TestCheckEnabledCLIGate:
     assert exc_info.value.code == 1
 
   def test_passes_when_enabled(self) -> None:
-    from yoker.cli.shared import check_enabled
+    from yoker.config.loader import check_enabled
 
     config = Config(enabled=True)
     # Should not raise
     check_enabled(config)
 
   def test_bypassed_in_dev_mode(self) -> None:
-    from yoker.cli.shared import check_enabled
+    from yoker.config.loader import check_enabled
 
     config = Config(enabled=False)
     with patch.dict(os.environ, {"YOKER_DEV_MODE": "1"}):
@@ -63,7 +63,7 @@ class TestCheckEnabledCLIGate:
 
   def test_bypassed_under_pytest(self) -> None:
     """PYTEST_CURRENT_TEST is set during test runs, so the gate is bypassed."""
-    from yoker.cli.shared import check_enabled
+    from yoker.config.loader import check_enabled
 
     config = Config(enabled=False)
     # PYTEST_CURRENT_TEST is already set by pytest, so this should not raise.

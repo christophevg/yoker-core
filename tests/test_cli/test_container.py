@@ -1,4 +1,4 @@
-"""Tests for the ``yoker container <source>`` subcommand handler (MBI-004 task 4.9)."""
+"""Tests for the ``yoker container`` command handler (MBI-004 task 4.9, rehomed)."""
 
 from __future__ import annotations
 
@@ -8,13 +8,13 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 import yoker
-from yoker.cli.container import (
+from yoker.commands.container import (
   _build_dockerfile,
   _build_ignore_file,
   _extract_sha_from_trust_key,
   _source_build_steps,
   _validate_source_string,
-  run_container,
+  main,
 )
 
 
@@ -70,31 +70,31 @@ class TestValidateBaseImage:
   """base_image validation against whitespace/newlines (L3 — Dockerfile injection)."""
 
   def test_clean_image_accepted(self) -> None:
-    from yoker.cli.container import _validate_base_image
+    from yoker.commands.container import _validate_base_image
 
     _validate_base_image("python:3.12-slim")  # should not raise
 
   def test_clean_image_with_tag_accepted(self) -> None:
-    from yoker.cli.container import _validate_base_image
+    from yoker.commands.container import _validate_base_image
 
     _validate_base_image("registry.example.com/my/img:latest")
 
   def test_newline_rejected(self) -> None:
-    from yoker.cli.container import _validate_base_image
+    from yoker.commands.container import _validate_base_image
 
     with pytest.raises(SystemExit) as exc:
       _validate_base_image("python:3.12-slim\nUSER root")
     assert exc.value.code == 1
 
   def test_space_rejected(self) -> None:
-    from yoker.cli.container import _validate_base_image
+    from yoker.commands.container import _validate_base_image
 
     with pytest.raises(SystemExit) as exc:
       _validate_base_image("python 3.12")
     assert exc.value.code == 1
 
   def test_tab_rejected(self) -> None:
-    from yoker.cli.container import _validate_base_image
+    from yoker.commands.container import _validate_base_image
 
     with pytest.raises(SystemExit) as exc:
       _validate_base_image("python\t3.12")
@@ -248,15 +248,17 @@ class TestExtractShaFromTrustKey:
 
 
 class TestRunContainer:
-  """Top-level run_container dispatch."""
+  """Top-level main dispatch."""
 
   def test_no_source_errors(self) -> None:
     config = MagicMock()
     config.source = ""
 
-    with patch("yoker.cli.container.load_subcommand_config", return_value=config):
+    with patch(
+      "yoker.commands.container.load_subcommand_config", return_value=config
+    ):
       with pytest.raises(SystemExit) as exc:
-        run_container()
+        main()
 
     assert exc.value.code == 1
 
@@ -271,10 +273,10 @@ class TestRunContainer:
     resolved = _make_resolved(kind="module", trust_key="module:pkgq")
 
     with (
-      patch("yoker.cli.container.load_subcommand_config", return_value=config),
-      patch("yoker.cli.container.resolve_source", return_value=resolved),
+      patch("yoker.commands.container.load_subcommand_config", return_value=config),
+      patch("yoker.commands.container.resolve_source", return_value=resolved),
     ):
-      run_container()
+      main()
 
     dockerfile = (tmp_path / "Dockerfile").read_text()
     assert "FROM python:3.12-slim" in dockerfile
@@ -296,10 +298,10 @@ class TestRunContainer:
     resolved = _make_resolved(kind="module", trust_key="module:pkgq")
 
     with (
-      patch("yoker.cli.container.load_subcommand_config", return_value=config),
-      patch("yoker.cli.container.resolve_source", return_value=resolved),
+      patch("yoker.commands.container.load_subcommand_config", return_value=config),
+      patch("yoker.commands.container.resolve_source", return_value=resolved),
     ):
-      run_container()
+      main()
 
     assert (tmp_path / "Containerfile").exists()
     assert (tmp_path / ".containerignore").exists()
@@ -316,10 +318,10 @@ class TestRunContainer:
     resolved = _make_resolved(kind="module", trust_key="module:pkgq")
 
     with (
-      patch("yoker.cli.container.load_subcommand_config", return_value=config),
-      patch("yoker.cli.container.resolve_source", return_value=resolved),
+      patch("yoker.commands.container.load_subcommand_config", return_value=config),
+      patch("yoker.commands.container.resolve_source", return_value=resolved),
     ):
-      run_container()
+      main()
 
     compose = (tmp_path / "docker-compose.yml").read_text()
     assert "services:" in compose
@@ -336,11 +338,11 @@ class TestRunContainer:
     resolved = _make_resolved(kind="module", trust_key="module:pkgq")
 
     with (
-      patch("yoker.cli.container.load_subcommand_config", return_value=config),
-      patch("yoker.cli.container.resolve_source", return_value=resolved),
+      patch("yoker.commands.container.load_subcommand_config", return_value=config),
+      patch("yoker.commands.container.resolve_source", return_value=resolved),
     ):
       with pytest.raises(SystemExit) as exc:
-        run_container()
+        main()
 
     assert exc.value.code == 1
 
@@ -364,9 +366,9 @@ class TestContainerCleanup:
     )
 
     with (
-      patch("yoker.cli.container.load_subcommand_config", return_value=config),
-      patch("yoker.cli.container.resolve_source", return_value=resolved),
+      patch("yoker.commands.container.load_subcommand_config", return_value=config),
+      patch("yoker.commands.container.resolve_source", return_value=resolved),
     ):
-      run_container()
+      main()
 
     cleanup.assert_called_once()

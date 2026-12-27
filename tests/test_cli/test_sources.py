@@ -17,14 +17,14 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from yoker.cli.sources import (
+from yoker.exceptions import PluginError
+from yoker.sources import (
   LoadedSource,
   ResolvedSource,
   _detect_kind,
   load_source,
   resolve_source,
 )
-from yoker.exceptions import PluginError
 
 # ---------------------------------------------------------------------------
 # Detection
@@ -279,9 +279,9 @@ class TestResolveGithub:
       return subprocess.CompletedProcess(args, 0, "", "")
 
     with (
-      patch("yoker.cli.sources.tempfile.TemporaryDirectory") as mk_tmp,
-      patch("yoker.cli.sources.subprocess.run", side_effect=fake_run) as m_run,
-      patch("yoker.cli.sources._check_ssrf") as m_ssrf,
+      patch("yoker.sources.tempfile.TemporaryDirectory") as mk_tmp,
+      patch("yoker.sources.subprocess.run", side_effect=fake_run) as m_run,
+      patch("yoker.sources._check_ssrf") as m_ssrf,
     ):
       mk_tmp.return_value = MagicMock(name=fake_tmp.name, cleanup=MagicMock())
       # Make the mock's name attribute an actual path for .name lookups.
@@ -304,9 +304,9 @@ class TestResolveGithub:
     fake_tmp = MagicMock()
     fake_tmp.name = str(tmp_path)
     with (
-      patch("yoker.cli.sources.subprocess.run", side_effect=err),
-      patch("yoker.cli.sources._check_ssrf"),
-      patch("yoker.cli.sources._make_secure_tempdir", return_value=fake_tmp),
+      patch("yoker.sources.subprocess.run", side_effect=err),
+      patch("yoker.sources._check_ssrf"),
+      patch("yoker.sources._make_secure_tempdir", return_value=fake_tmp),
     ):
       with pytest.raises(PluginError, match="clone failed"):
         resolve_source("https://github.com/owner/repo")
@@ -315,9 +315,9 @@ class TestResolveGithub:
     fake_tmp = MagicMock()
     fake_tmp.name = str(tmp_path)
     with (
-      patch("yoker.cli.sources.subprocess.run", side_effect=FileNotFoundError),
-      patch("yoker.cli.sources._check_ssrf"),
-      patch("yoker.cli.sources._make_secure_tempdir", return_value=fake_tmp),
+      patch("yoker.sources.subprocess.run", side_effect=FileNotFoundError),
+      patch("yoker.sources._check_ssrf"),
+      patch("yoker.sources._make_secure_tempdir", return_value=fake_tmp),
     ):
       with pytest.raises(PluginError, match="git is not installed"):
         resolve_source("https://github.com/owner/repo")
@@ -402,7 +402,7 @@ class TestResolveZip:
 
   def test_too_many_entries_rejected(self, tmp_path: Path) -> None:
     """A zip with more than _MAX_ZIP_ENTRIES entries is rejected."""
-    from yoker.cli.sources import _MAX_ZIP_ENTRIES
+    from yoker.sources import _MAX_ZIP_ENTRIES
 
     z = tmp_path / "many.zip"
     entries = {f"f{i}.txt": b"x" for i in range(_MAX_ZIP_ENTRIES + 1)}

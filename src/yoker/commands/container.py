@@ -2,7 +2,7 @@
 
 Generates a Dockerfile (or Containerfile for podman) for running a yoker
 agentic package in a container. Resolves the source via
-:func:`yoker.cli.sources.resolve_source` (phase 1 only — metadata) to determine
+:func:`yoker.sources.resolve_source` (phase 1 only — metadata) to determine
 the source type and, for GitHub sources, the resolved commit SHA for pinning.
 
 Security (H3 remediation):
@@ -26,12 +26,13 @@ import re
 import sys
 from pathlib import Path
 
+from clevis import configclass
 from structlog import get_logger
 
-from yoker.cli.commands import ContainerConfig
-from yoker.cli.shared import abort, load_subcommand_config, safe_cleanup
-from yoker.cli.sources import ResolvedSource, resolve_source
+from yoker.commands import abort
+from yoker.config import load_subcommand_config
 from yoker.exceptions import YokerError
+from yoker.sources import ResolvedSource, resolve_source, safe_cleanup
 
 logger = get_logger(__name__)
 
@@ -61,8 +62,19 @@ _IGNORE_PATTERNS = [
 ]
 
 
-def run_container() -> None:
-  """Run the ``yoker container <source>`` subcommand.
+@configclass
+class ContainerConfig:
+  """Config for ``yoker container``. Bare registration — generation command."""
+
+  source: str = ""
+  engine: str = "docker"
+  output_dir: str = "."
+  base_image: str = "python:3.12-slim"
+  compose: bool = False
+
+
+def main() -> None:
+  """Run the ``yoker container`` command.
 
   Loads :class:`ContainerConfig` via Clevis, resolves the source (phase 1),
   validates the source string, generates container files, and exits.
@@ -74,7 +86,7 @@ def run_container() -> None:
 
   if not config.source:
     abort(
-      "Error: yoker container requires a source. Usage: yoker container <source>\n",
+      "Error: yoker container requires a source. Usage: yoker container --source <source>\n",
       1,
     )
 
@@ -306,4 +318,4 @@ def _build_compose_file(dockerfile_name: str, resolved: ResolvedSource, source: 
   )
 
 
-__all__ = ["run_container"]
+__all__ = ["main"]

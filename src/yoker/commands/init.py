@@ -1,9 +1,10 @@
-"""``yoker init`` subcommand handler — generate a default configuration file.
+"""``yoker init`` command handler — generate a default configuration file.
 
-Non-interactive mode (``--no-interactive``) writes a default ``~/.yoker.toml``
-using :func:`yoker.config.writer.write_config` with all values at defaults.
-Interactive mode (default) runs the existing :class:`BootstrapWizard` for
-guided first-run setup.
+Entered post-pop: the umbrella pops the ``init`` token before calling
+:func:`main`. Non-interactive mode (``--no-interactive``) writes a default
+``~/.yoker.toml`` using :func:`yoker.config.writer.write_config` with all
+values at defaults. Interactive mode (default) runs the existing
+:class:`BootstrapWizard` for guided first-run setup.
 
 Security:
   - ``--path`` is validated against forbidden system prefixes (``/etc``,
@@ -17,13 +18,23 @@ import asyncio
 import sys
 from pathlib import Path
 
-from yoker.cli.commands import InitConfig
-from yoker.cli.shared import abort, load_subcommand_config
-from yoker.config import Config
+from clevis import configclass
+
+from yoker.commands import abort
+from yoker.config import Config, load_subcommand_config
 from yoker.config.writer import write_config
 from yoker.context.validator import validate_storage_path
 from yoker.exceptions import ValidationError
 from yoker.ui import InteractiveUIHandler
+
+
+@configclass
+class InitConfig:
+  """Config for ``yoker init``. Bare registration — bootstrap command."""
+
+  no_interactive: bool = False
+  path: str | None = None
+  force: bool = False
 
 
 def _default_config_path() -> Path:
@@ -31,8 +42,8 @@ def _default_config_path() -> Path:
   return Path.home() / ".yoker.toml"
 
 
-def run_init() -> None:
-  """Run the ``yoker init`` subcommand.
+def main() -> None:
+  """Run the ``yoker init`` command.
 
   Loads :class:`InitConfig` via Clevis (parses ``--no-interactive``,
   ``--path``, ``--force``), then dispatches to the interactive wizard or the
@@ -139,4 +150,4 @@ def _confirm_overwrite(path: Path) -> bool:
   return answer in ("y", "yes")
 
 
-__all__ = ["run_init"]
+__all__ = ["main"]

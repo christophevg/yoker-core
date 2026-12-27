@@ -1,4 +1,4 @@
-"""Tests for the ``yoker inspect <source>`` subcommand handler (MBI-004 task 4.12)."""
+"""Tests for the ``yoker inspect`` command handler (MBI-004 task 4.12, rehomed)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from yoker.cli.inspect import run_inspect
+from yoker.commands.inspect import main
 from yoker.plugins.file_manifest import FileManifestResult, PluginConfig
 from yoker.plugins.file_manifest import RunConfig as ManifestRunConfig
 
@@ -54,10 +54,10 @@ class TestRunInspectModule:
     config.source = "pkgq"
 
     with (
-      patch("yoker.cli.inspect.load_subcommand_config", return_value=config),
-      patch("yoker.cli.inspect.resolve_source", return_value=resolved),
+      patch("yoker.commands.inspect.load_subcommand_config", return_value=config),
+      patch("yoker.commands.inspect.resolve_source", return_value=resolved),
     ):
-      run_inspect()
+      main()
 
     out = capsys.readouterr().out
     assert "Type:        module" in out
@@ -72,11 +72,11 @@ class TestRunInspectModule:
     config.source = "pkgq"
 
     with (
-      patch("yoker.cli.inspect.load_subcommand_config", return_value=config),
-      patch("yoker.cli.inspect.resolve_source", return_value=resolved),
-      patch("yoker.cli.sources.load_source") as m_load,
+      patch("yoker.commands.inspect.load_subcommand_config", return_value=config),
+      patch("yoker.commands.inspect.resolve_source", return_value=resolved),
+      patch("yoker.sources.load_source") as m_load,
     ):
-      run_inspect()
+      main()
 
     m_load.assert_not_called()
 
@@ -84,9 +84,9 @@ class TestRunInspectModule:
     config = MagicMock()
     config.source = ""
 
-    with patch("yoker.cli.inspect.load_subcommand_config", return_value=config):
+    with patch("yoker.commands.inspect.load_subcommand_config", return_value=config):
       with pytest.raises(SystemExit) as exc:
-        run_inspect()
+        main()
 
     assert exc.value.code == 1
 
@@ -117,10 +117,10 @@ class TestRunInspectFolder:
     config.source = str(tmp_path)
 
     with (
-      patch("yoker.cli.inspect.load_subcommand_config", return_value=config),
-      patch("yoker.cli.inspect.resolve_source", return_value=resolved),
+      patch("yoker.commands.inspect.load_subcommand_config", return_value=config),
+      patch("yoker.commands.inspect.resolve_source", return_value=resolved),
     ):
-      run_inspect()
+      main()
 
     out = capsys.readouterr().out
     assert "Type:        folder" in out
@@ -140,10 +140,10 @@ class TestRunInspectFolder:
     config.source = str(tmp_path)
 
     with (
-      patch("yoker.cli.inspect.load_subcommand_config", return_value=config),
-      patch("yoker.cli.inspect.resolve_source", return_value=resolved),
+      patch("yoker.commands.inspect.load_subcommand_config", return_value=config),
+      patch("yoker.commands.inspect.resolve_source", return_value=resolved),
     ):
-      run_inspect()
+      main()
 
     out = capsys.readouterr().out
     assert "(not set)" in out
@@ -160,10 +160,10 @@ class TestRunInspectFolder:
     config.source = str(tmp_path)
 
     with (
-      patch("yoker.cli.inspect.load_subcommand_config", return_value=config),
-      patch("yoker.cli.inspect.resolve_source", return_value=resolved),
+      patch("yoker.commands.inspect.load_subcommand_config", return_value=config),
+      patch("yoker.commands.inspect.resolve_source", return_value=resolved),
     ):
-      run_inspect()
+      main()
 
     out = capsys.readouterr().out
     assert "backend:" in out
@@ -179,11 +179,11 @@ class TestInspectNoTrustGate:
     config.source = str(tmp_path)
 
     with (
-      patch("yoker.cli.inspect.load_subcommand_config", return_value=config),
-      patch("yoker.cli.inspect.resolve_source", return_value=resolved),
+      patch("yoker.commands.inspect.load_subcommand_config", return_value=config),
+      patch("yoker.commands.inspect.resolve_source", return_value=resolved),
       patch("yoker.plugins.security.check_source_allowed") as m_check,
     ):
-      run_inspect()
+      main()
 
     m_check.assert_not_called()
 
@@ -198,10 +198,10 @@ class TestInspectCleanup:
     config.source = str(tmp_path)
 
     with (
-      patch("yoker.cli.inspect.load_subcommand_config", return_value=config),
-      patch("yoker.cli.inspect.resolve_source", return_value=resolved),
+      patch("yoker.commands.inspect.load_subcommand_config", return_value=config),
+      patch("yoker.commands.inspect.resolve_source", return_value=resolved),
     ):
-      run_inspect()
+      main()
 
     cleanup.assert_called_once()
 
@@ -212,11 +212,11 @@ class TestInspectCleanup:
     config.source = str(tmp_path)
 
     with (
-      patch("yoker.cli.inspect.load_subcommand_config", return_value=config),
-      patch("yoker.cli.inspect.resolve_source", return_value=resolved),
+      patch("yoker.commands.inspect.load_subcommand_config", return_value=config),
+      patch("yoker.commands.inspect.resolve_source", return_value=resolved),
     ):
       # Should NOT raise — cleanup failure is logged, not propagated.
-      run_inspect()
+      main()
 
     cleanup.assert_called_once()
     # Report still printed.

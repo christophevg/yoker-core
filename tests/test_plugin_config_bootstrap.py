@@ -33,9 +33,9 @@ def _isolate_plugin_discovery(tmp_path: Path, monkeypatch):
   _reset_factories()
   from importlib import reload
 
-  import yoker.cli.commands
+  import yoker.commands.config_cmd
 
-  reload(yoker.cli.commands)
+  reload(yoker.commands.config_cmd)
 
 
 def _write_toml(toml: str, tmp_path: Path) -> None:
@@ -139,28 +139,36 @@ class TestConfigLoaders:
 
   def test_load_subcommand_config_loads_demo_plugin_config(self, tmp_path: Path) -> None:
     """load_subcommand_config: same TOML through the subcommand path (canary 2)."""
-    import yoker.cli.commands
-    from yoker.cli.shared import load_subcommand_config
+    import yoker.commands.config_cmd
+    from yoker.config.loader import load_subcommand_config
 
     _demo_toml('[tools.yoker_plugin_demo.echo]\nprefix = "Sub: "\n', tmp_path)
-    sys.argv = ["yoker", "chat"]
+    # Pop contract: the umbrella already consumed the command token — the
+    # loader sees token-less argv (bare @configclass parses root-level TOML).
+    sys.argv = ["yoker"]
 
-    config = load_subcommand_config(yoker.cli.commands.ChatConfig)
+    config = load_subcommand_config(
+      yoker.commands.config_cmd.ConfigCmdConfig,
+    )
 
     plugin_config = config.tools.yoker_plugin_demo
     assert plugin_config.echo.prefix == "Sub: "
 
-  def test_load_subcommand_config_with_manifest_loads_demo_plugin_config(
+  def test_load_subcommand_config_with_overrides_loads_demo_plugin_config(
     self, tmp_path: Path
   ) -> None:
-    """load_subcommand_config_with_manifest: same TOML via the manual cascade (canary 3)."""
-    import yoker.cli.commands
-    from yoker.cli.shared import load_subcommand_config_with_manifest
+    """load_subcommand_config(overrides=...): same TOML via C5 overrides (canary 3)."""
+    import yoker.commands.config_cmd
+    from yoker.config.loader import load_subcommand_config
 
     _demo_toml('[tools.yoker_plugin_demo.echo]\nprefix = "Manifest: "\n', tmp_path)
-    sys.argv = ["yoker", "run"]
+    # Pop contract: the umbrella already consumed the command token.
+    sys.argv = ["yoker"]
 
-    config = load_subcommand_config_with_manifest(yoker.cli.commands.RunConfig, {})
+    config = load_subcommand_config(
+      yoker.commands.config_cmd.ConfigCmdConfig,
+      overrides={},
+    )
 
     plugin_config = config.tools.yoker_plugin_demo
     assert plugin_config.echo.prefix == "Manifest: "

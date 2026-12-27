@@ -18,9 +18,9 @@ from rich.text import Text
 from structlog import get_logger
 
 if TYPE_CHECKING:
-  from yoker.cli.sources import ResolvedSource
   from yoker.config import Config
   from yoker.plugins import PluginComponents
+  from yoker.sources import ResolvedSource
 
 logger = get_logger(__name__)
 
@@ -204,7 +204,7 @@ def check_source_allowed(
   ``trust_key`` (stable identifier like ``"github:owner/repo@sha"``,
   ``"folder:/abs/path"``, ``"zip:<sha256>"``, ``"module:pkgname"``) BEFORE
   any code is loaded. This is a security invariant:
-  :func:`yoker.cli.sources.load_source` MUST NOT be called until this
+  :func:`yoker.sources.load_source` MUST NOT be called until this
   returns ``True``.
 
   Decision cascade:

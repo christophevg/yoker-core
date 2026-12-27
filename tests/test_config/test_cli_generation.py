@@ -71,11 +71,11 @@ class TestCliGeneration:
 
     from clevis import _reset_factories
 
-    import yoker.cli.commands
-    from yoker.cli.shared import load_subcommand_config
+    import yoker.commands.config_cmd
+    from yoker.config.loader import load_subcommand_config
 
     _reset_factories()
-    reload(yoker.cli.commands)
+    reload(yoker.commands.config_cmd)
     monkeypatch.setenv("YOKER_DEV_MODE", "1")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path))
@@ -83,14 +83,14 @@ class TestCliGeneration:
       monkeypatch.setattr(
         sys,
         "argv",
-        ["yoker", "chat", "--context-compaction-strategies", "cutoff"],
+        ["yoker", "config", "--context-compaction-strategies", "cutoff"],
         raising=False,
       )
       with pytest.raises(SystemExit):
-        load_subcommand_config(yoker.cli.commands.ChatConfig)
+        load_subcommand_config(yoker.commands.config_cmd.ConfigCmdConfig)
     finally:
       _reset_factories()
-      reload(yoker.cli.commands)
+      reload(yoker.commands.config_cmd)
 
   def test_backend_provider_choices(self) -> None:
     """BackendConfig provider field accepts all three providers."""

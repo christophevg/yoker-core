@@ -14,12 +14,12 @@ def _restore_subcommand_factories() -> None:
   """Re-register the @configclass(cmd=...) subcommand configs.
 
   _reset_factories() wipes all factories, including the subcommand configs
-  registered by yoker.cli.commands at import time. Reimporting that module is
+  registered by yoker.commands at import time. Reimporting that module is
   a no-op (sys.modules cache), so reload() is used to re-run the decorators.
   """
-  import yoker.cli.commands
+  import yoker.commands.config_cmd
 
-  reload(yoker.cli.commands)
+  reload(yoker.commands.config_cmd)
 
 
 class TestGetYokerConfigWithManifest:
