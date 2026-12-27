@@ -254,9 +254,7 @@ class TestRunContainer:
     config = MagicMock()
     config.source = ""
 
-    with patch(
-      "yoker.commands.container.load_subcommand_config", return_value=config
-    ):
+    with patch("yoker.commands.container.load_subcommand_config", return_value=config):
       with pytest.raises(SystemExit) as exc:
         main()
 

@@ -1,22 +1,6 @@
 """Tests for UIHandler protocol and public API."""
 
-from yoker.ui import (
-  BatchUIHandler,
-  InteractiveUIHandler,
-  UIBridge,
-  UIHandler,
-)
-
-
-class TestUIHandlerPublicAPI:
-  """Tests for UI module public API exports."""
-
-  def test_all_classes_exported(self):
-    """All expected classes should be importable from yoker.ui."""
-    assert UIHandler is not None
-    assert UIBridge is not None
-    assert InteractiveUIHandler is not None
-    assert BatchUIHandler is not None
+from yoker.ui import UIHandler
 
 
 class TestUIHandlerProtocol:

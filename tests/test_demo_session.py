@@ -1,7 +1,6 @@
 """Tests for demo_session.py module."""
 
 import json
-import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -29,11 +28,24 @@ from yoker.events.types import (
   TurnStartEvent,
 )
 
-# Import demo_session specific classes
-sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
-from demo_session import (  # noqa: E402
-  PredefinedInput,
-)
+
+# PredefinedInput lives in the ui-driven demo script (scripts/ imports the
+# app-surface yoker.ui, which is no longer importable in the SDK-only core
+# env). It is a tiny self-contained helper: inline copy under test (DEC-22).
+class PredefinedInput:
+  """Iterator that yields predefined messages and raises EOFError when done."""
+
+  def __init__(self, messages: list[str]) -> None:
+    self.messages = messages
+    self.index = 0
+
+  def __call__(self, prompt: str) -> str:
+    """Return next message from the list."""
+    if self.index >= len(self.messages):
+      raise EOFError()
+    message = self.messages[self.index]
+    self.index += 1
+    return message
 
 
 class TestSerializeEvent:

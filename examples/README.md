@@ -31,26 +31,25 @@ python examples/python_api/event_handling.py
 python examples/python_api/sync_usage.py
 ```
 
-All examples require a configured backend (run `python -m yoker` first to
-launch the bootstrap wizard, or create a `yoker.toml`).
+All examples require a configured backend (run `yoker cli` first — the
+chat app runs the bootstrap wizard when no config is found — or create a
+`yoker.toml`).
 
 ## Standalone Examples
 
 | Example | What it demonstrates |
 |---------|---------------------|
-| `batch_mode.py` | Batch mode with predefined messages using `BatchUIHandler` |
 | `library_usage.py` | Using Yoker as a library with event logging (no CLI) |
-| `custom_handler.py` | Implementing a custom `UIHandler` from scratch |
-| `research_workflow.py` | Running a researcher agent programmatically |
 | `session_demo.py` | Multi-agent session with sub-agent spawning via `Session` |
+
+UI-driven examples (`batch_mode.py`, `custom_handler.py`,
+`research_workflow.py`) moved to the yoker-cli package — they demonstrate
+the UI layer, which is an application surface (DEC-22).
 
 ### Running
 
 ```bash
-python examples/batch_mode.py
 python examples/library_usage.py
-python examples/custom_handler.py
-python examples/research_workflow.py
 python examples/session_demo.py
 ```
 
@@ -68,8 +67,8 @@ whitelists, and system prompts.
 ### Using
 
 ```bash
-# Load an agent definition via CLI
-python -m yoker --agents-definition examples/agents/researcher.md
+# Load an agent definition via the chat CLI
+yoker cli --agents-definition examples/agents/researcher.md
 
 # Use in code
 import yoker

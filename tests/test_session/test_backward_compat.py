@@ -2,8 +2,9 @@
 
 Verifies that:
   - Single-agent ``Agent`` works without a Session (first-class path).
-  - Existing examples (``library_usage.py``, ``batch_mode.py``,
-    ``research_workflow.py``) import cleanly without modification.
+  - Remaining SDK examples (``library_usage.py``, ``session_demo.py``)
+    import cleanly without modification. UI-driven examples moved to
+    yoker-cli (DEC-22) — their load-tests moved with them.
   - Old TOML files without a ``[session]`` section still load (strict
     superset — covered in ``test_config.py``).
 """
@@ -67,28 +68,6 @@ class TestExistingExamplesLoad:
     spec.loader.exec_module(module)
     assert hasattr(module, "main")
     assert hasattr(module, "log_events")
-
-  def test_batch_mode_imports(self) -> None:
-    """examples/batch_mode.py imports cleanly."""
-    spec = importlib.util.spec_from_file_location(
-      "example_batch_mode", EXAMPLES_DIR / "batch_mode.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert hasattr(module, "run_batch")
-    assert hasattr(module, "main")
-
-  def test_research_workflow_imports(self) -> None:
-    """examples/research_workflow.py imports cleanly."""
-    spec = importlib.util.spec_from_file_location(
-      "example_research_workflow", EXAMPLES_DIR / "research_workflow.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert hasattr(module, "run_research")
-    assert hasattr(module, "main")
 
   def test_session_demo_imports(self) -> None:
     """examples/session_demo.py imports cleanly."""
