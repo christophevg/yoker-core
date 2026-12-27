@@ -79,9 +79,7 @@ class TestAugmentedSchema:
 
     augmented = augmented_config_class(Config)
     tools_field = next(f for f in fields(augmented) if f.name == "tools")
-    plugin_field = next(
-      f for f in fields(tools_field.type) if f.name == "yoker_plugin_synthetic"
-    )
+    plugin_field = next(f for f in fields(tools_field.type) if f.name == "yoker_plugin_synthetic")
     assert plugin_field.type is SyntheticPluginConfig
 
   def test_collision_skips_plugin(self, tmp_path: Path) -> None:
@@ -176,7 +174,9 @@ class TestConfigLoaders:
     plugin_config = config.tools.yoker_plugin_synthetic
     assert plugin_config.synth_tool.prefix == "Manifest: "
 
-  def test_get_yoker_config_with_manifest_loads_synthetic_plugin_config(self, tmp_path: Path) -> None:
+  def test_get_yoker_config_with_manifest_loads_synthetic_plugin_config(
+    self, tmp_path: Path
+  ) -> None:
     """get_yoker_config_with_manifest: same TOML through the manifest cascade (canary 4)."""
     import yoker.config
     from yoker.plugins.file_manifest import load_file_manifest

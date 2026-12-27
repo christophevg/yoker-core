@@ -447,6 +447,7 @@ class TestClevisIntegration:
     assert custom_config.harness.name == "test-harness"
     assert custom_config.harness.version == "2.0"
 
+
 class TestSingleDefaultModel:
   """Guard against duplicate default-model literals (MBI-002 task 2.0).
 

@@ -18,7 +18,9 @@ def test_plugin_skills_are_loaded():
 
   # Check that skill has correct name
   skill = plugin.skills[0]
-  assert skill.simple_name == "synth_skill", f"Expected skill 'synth_skill', got '{skill.simple_name}'"
+  assert skill.simple_name == "synth_skill", (
+    f"Expected skill 'synth_skill', got '{skill.simple_name}'"
+  )
 
   # Check that skill is properly namespaced
   assert skill.namespace == "yoker_plugin_synthetic", (

@@ -216,7 +216,9 @@ class TestBackwardsRegression:
 
   def test_backwards_md_loads_no_tools(self) -> None:
     """backwards.md continues to load as a no-tools agent (regression guard)."""
-    backwards_path = Path(__file__).parent.parent.parent / "tests" / "fixtures" / "agents" / "backwards.md"
+    backwards_path = (
+      Path(__file__).parent.parent.parent / "tests" / "fixtures" / "agents" / "backwards.md"
+    )
     assert backwards_path.exists(), f"backwards.md not found at {backwards_path}"
     d = load_agent_definition(backwards_path)
     assert d.tools == []

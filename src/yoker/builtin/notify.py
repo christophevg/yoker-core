@@ -23,7 +23,9 @@ MAX_SUBTITLE_LENGTH = 100
 
 async def notify(
   message: Annotated[str, Text("The notification body text (max 500 characters).")],
-  title: Annotated[str, Text("Notification title (max 100 characters, default 'Yoker').")] = "Yoker",
+  title: Annotated[
+    str, Text("Notification title (max 100 characters, default 'Yoker').")
+  ] = "Yoker",
   subtitle: Annotated[
     str,
     Text("Optional subtitle shown below the title (max 100 characters)."),

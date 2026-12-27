@@ -19,15 +19,18 @@ from yoker.plugins import PluginManifest
 
 # --- tool -----------------------------------------------------------------
 
+
 @dataclass
 class SynthToolConfig(ToolConfig):
   """Typed config for the synthetic tool (config_class surface)."""
+
   prefix: str = "synth: "
 
 
 @dataclass
 class SyntheticPluginConfig(ToolConfig):
   """Plugin root config: per-tool nesting + a hook opt-in flag."""
+
   synth_tool: SynthToolConfig = field(default_factory=SynthToolConfig)
   hook_enabled: bool = False
 
@@ -39,6 +42,7 @@ def synth_tool(text: str, ctx) -> str:
 
 
 # --- hooks ----------------------------------------------------------------
+
 
 class SyntheticHook:
   """Minimal hook: contributes one stored item when enabled; closable."""

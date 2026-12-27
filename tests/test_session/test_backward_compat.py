@@ -48,5 +48,3 @@ class TestSingleAgentWithoutSession:
 
     agent.on_event(handler)
     assert handler in agent._event_handlers
-
-
