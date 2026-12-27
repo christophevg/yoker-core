@@ -413,9 +413,6 @@ cat > yoker.toml << EOF
 [plugins]
 enabled = true
 EOF
-
-# Secure the configuration file
-chmod 600 yoker.toml
 ```
 
 Load plugins with `--with`:
