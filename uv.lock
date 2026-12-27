@@ -581,37 +581,21 @@ wheels = [
 
 [[package]]
 name = "clevis"
-version = "0.8.0"
-source = { editable = "../../clevis" }
+version = "0.9.1"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dacite" },
     { name = "rich" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/99/61/4ba350d4f3fb7d5cb53b2f43d65457f95b6923bf75ed771009cb78b156f4/clevis-0.9.1.tar.gz", hash = "sha256:57428552887066d6248b42c908ac52cf0ef6cf792a567723378fe46637a2aa0f", size = 313583, upload-time = "2026-12-27T16:57:27.548Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/67/c5/453a1e430d47459f396906012ffc2de6c5b2be6405a7f0099c87b5e26381/clevis-0.9.1-py3-none-any.whl", hash = "sha256:279b1032cc709550ebf766681c3a26125ff40a3ccb5d013dd498b87e0f3c6b93", size = 44215, upload-time = "2026-12-27T16:57:26.141Z" },
 ]
 
 [package.optional-dependencies]
 tomlev = [
     { name = "tomlev" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "dacite" },
-    { name = "envtoml", marker = "extra == 'envtoml'" },
-    { name = "keyring", marker = "extra == 'keyring'", specifier = ">=25" },
-    { name = "mypy", marker = "extra == 'dev'" },
-    { name = "myst-parser", marker = "extra == 'docs'", specifier = ">=2.0.0" },
-    { name = "pytest", marker = "extra == 'dev'" },
-    { name = "pytest-cov", marker = "extra == 'dev'" },
-    { name = "rich", specifier = ">=15.0.0" },
-    { name = "ruff", marker = "extra == 'dev'" },
-    { name = "sphinx", marker = "extra == 'docs'", specifier = ">=7.0.0" },
-    { name = "sphinx-rtd-theme", marker = "extra == 'docs'", specifier = ">=2.0.0" },
-    { name = "tomlev", marker = "extra == 'tomlev'" },
-    { name = "tomli", marker = "extra == 'tomli'" },
-    { name = "tox", marker = "extra == 'dev'" },
-    { name = "twine", marker = "extra == 'dev'", specifier = ">=6.2" },
-]
-provides-extras = ["tomli", "envtoml", "tomlev", "keyring", "dev", "docs"]
 
 [[package]]
 name = "click"
@@ -3915,7 +3899,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "clevis", extras = ["tomlev"], editable = "../../clevis" },
+    { name = "clevis", extras = ["tomlev"], specifier = ">=0.9.1" },
     { name = "dacite", specifier = ">=1.8.0" },
     { name = "httpx", specifier = ">=0.25.0" },
     { name = "litellm", specifier = ">=1.90.0" },
