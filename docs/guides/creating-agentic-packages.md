@@ -3,7 +3,7 @@
 A yoker agentic package is a source (Python module, GitHub repository, local
 folder, or zip file) that contains an `agent.toml` manifest declaring which
 agent to use and what initial prompt to send. The package is run with
-`yoker run <source>`, which loads the source, applies the manifest, and
+`yoker-cli run <source>`, which loads the source, applies the manifest, and
 executes the agent non-interactively.
 
 This guide covers the `agent.toml` manifest format, the two manifest types
@@ -94,7 +94,7 @@ The full priority order (lowest to highest):
 2. **User TOML** — `~/.yoker.toml`
 3. **Project TOML** — `./yoker.toml`
 4. **Manifest overrides** — `<source>/agent.toml` (this layer)
-5. **CLI arguments** — `yoker run --backend-ollama-model X` (highest priority)
+5. **CLI arguments** — `yoker-cli run --backend-ollama-model X` (highest priority)
 
 Nested table overrides are deep-merged (e.g. `[backend.ollama] model = "X"`
 merges into the existing `[backend.ollama]` table). TOML arrays replace
@@ -124,7 +124,7 @@ takes precedence for `agent` and `prompt` values.
 
 ## Source Types
 
-`yoker run` accepts four source types, auto-detected from the input string:
+`yoker-cli run` accepts four source types, auto-detected from the input string:
 
 | Source type | Example | Detection |
 |-------------|---------|-----------|
@@ -174,7 +174,7 @@ pkgq = true                                    # module
 ```
 
 To find the trust key for a source, run `yoker inspect <source>` — it prints
-the trust key in the report. You can also run `yoker run <source> --dry-run`
+the trust key in the report. You can also run `yoker-cli run --source <source> --dry-run`
 to see the trust key without executing the source.
 
 ### Inspecting Before Trusting
@@ -230,14 +230,14 @@ actionable improvement suggestions.
 Run it:
 
 ```bash
-yoker run ./my-package
+yoker-cli run --source ./my-package
 ```
 
 Or from GitHub:
 
 ```bash
 # Push to GitHub, then:
-yoker run https://github.com/you/my-package
+yoker-cli run --source https://github.com/you/my-package
 ```
 
 ## Example: A Python Package with `agent.toml`
@@ -283,5 +283,5 @@ Run it:
 
 ```bash
 pip install my-pkg
-yoker run my-pkg
+yoker-cli run --source my-pkg
 ```

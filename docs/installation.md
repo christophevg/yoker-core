@@ -13,21 +13,31 @@
 
 ## Install from PyPI
 
+yoker-core is the SDK:
+
 ```bash
-pip install yoker
+pip install yoker-core
 ```
 
 Optional extras for content type detection using `python-magic`:
 
 ```bash
-pip install yoker[magic]
+pip install yoker-core[magic]
+```
+
+For the interactive CLI experience, install the satellite command package —
+or the umbrella dispatcher, which pulls it in:
+
+```bash
+pip install yoker-cli          # or: pip install "yoker[cli]"
+yoker-cli chat                 # or: yoker cli chat
 ```
 
 ## Install from Source
 
 ```bash
-git clone https://github.com/christophevg/yoker.git
-cd yoker
+git clone https://github.com/christophevg/yoker-core.git
+cd yoker-core
 
 # Create virtual environment and install with development dependencies
 make env-dev
@@ -35,13 +45,13 @@ make env-dev
 
 ## Verify Installation
 
-```bash
-python -m yoker
+```python
+import yoker
+print(yoker.__version__)
 ```
 
-If no configuration exists, the bootstrap wizard launches to guide you through
-provider selection and model setup. Once configured, you will see the welcome
-banner followed by the interactive prompt.
+For the CLI, run `yoker-cli chat` (bootstrap wizard launches on first use and
+guides you through provider selection and model setup).
 
 ## Development Setup
 

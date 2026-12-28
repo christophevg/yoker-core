@@ -2,7 +2,11 @@
 
 ## Getting Started
 
-Yoker provides an interactive chat interface with Ollama and tool calling capabilities.
+Yoker-core is an **embeddable agent-harness SDK**: tool calling, streaming,
+context persistence, and a Pythonic facade for running agents from your own
+code. The interactive CLI experience lives in the separate
+[yoker-cli](https://yoker-cli.readthedocs.io/) package — this page focuses on
+the SDK.
 
 **Architecture**: Yoker uses an event-driven, library-first design. The Agent emits events
 (thinking chunks, content, tool calls) that a `UIHandler` receives through a `UIBridge`.
@@ -17,32 +21,33 @@ leaking into the agent.
 
 - Python 3.11 or higher
 - An LLM provider — Ollama (free tier), OpenAI, Anthropic, or Google Gemini.
-  Run `python -m yoker` with no config to launch the bootstrap wizard, which
-  guides you through provider selection and model setup.
+  Configuration is TOML-based (see [Configuration](#configuration) below); the
+  `yoker init` wizard in yoker-cli can generate `~/.yoker.toml` for you.
 
 ### Install
 
 ```bash
-pip install -e .
+pip install yoker-core
 ```
 
-Or from PyPI:
+### Run (from Python)
 
-```bash
-pip install yoker
+```python
+import asyncio
+
+import yoker
+
+
+async def main():
+    answer = await yoker.process("What is 2+2?")
+    print(answer)
+
+
+asyncio.run(main())
 ```
 
-### Run
-
-```bash
-python -m yoker
-```
-
-Or with an agent definition:
-
-```bash
-python -m yoker --agents-definition examples/agents/researcher.md
-```
+For the interactive chat REPL, install `yoker-cli` and run `yoker-cli chat`
+(see its [documentation](https://yoker-cli.readthedocs.io/)).
 
 ### Library Usage (Headless)
 
@@ -247,134 +252,16 @@ Handlers run synchronously within the asyncio event loop. For long-running opera
 use async handlers that yield control (for example, `await asyncio.sleep(0)`) or offload
 to a separate executor.
 
-### Interactive Session
+> **Interactive experience**: the chat REPL — welcome banner, slash commands
+> (`/help`, `/think`, `/skills`, `/context`, `/tools`, `/agents`), turn abort
+> (`Esc+Esc`), multiline input, thinking mode, and batch mode — is provided by
+> the [yoker-cli](https://yoker-cli.readthedocs.io/) satellite. See its
+> [chat-experience page](
+> https://yoker-cli.readthedocs.io/en/latest/chat-experience/) for the full
+> walkthrough. Configuration flags are shared; the SDK consumes the same
+> `yoker.toml`.
 
-```
-╭────────────────────────────────── 👋 Welcome... ──────────────────────────────────╮
-│ __   __    _                                                                      │
-│ \ \ / /__ | | _____ _ __                                                          │
-│  \ V / _ \| |/ / _ \ '__|                                                         │
-│   | | (_) |   <  __/ |                                                            │
-│   |_|\___/|_|\_\___|_| 0.10.0                                                     │
-│ Model: gemini-2.5-flash-lite (provider: gemini)                                   │
-│ Harness: yoker-dev v1.0 by Christophe VG                                          │
-│ Session: Started '6040702bff5045b29e5528a723e1398c'                               │
-│ Agent: default                                                                    │
-│ The default/minimal Yoker agent.                                                  │
-│ Tools: existence, file, git, github, list, make, mkdir, read +7 more (use /tools  │
-│ for full list)                                                                    │
-│ Skills: example, sing, analysis-integration, api2mod, baseweb, bug-fixing,        │
-│ bug-hunting, commit +45 more (use /skills for full list)                          │
-│ Thinking: on (use /think on|off|silent to toggle)                                 │
-│ Type /help for available commands.                                                │
-│ Press Ctrl+D (or Ctrl+Z on Windows) to quit.                                      │
-╰───────────────────────────────────────────────────────────────────────────────────╯
-
-> /help
-
-Available commands:
-
-  /help - Show available commands
-  /think - Enable/disable thinking mode: /think [on|off]
-  /skills - List available skills
-  /context - Show current conversation context
-  /tools - List all known tools with availability
-  /agents - Show loaded agent and known agents
-
-Type a message without / prefix to chat with the LLM.
-
-> What's in the README.md file?
-
-I'll read the README.md file for you.
-
-The README.md file describes **Yoker**, a Python-based agent harness...
-
-> ^D
-Goodbye!
-```
-
-### Aborting a Turn
-
-While the agent is working, press `Esc` twice (within about 0.6 s) to abort
-the turn cleanly. Partial streaming output is discarded and a dim
-`■ Turn aborted.` notice appears; the session returns to the prompt with the
-agent still usable — no `Ctrl+C` + session-resume dance needed.
-
-If a tool was executing when you aborted, the running tool finishes and its
-result is kept; remaining tool calls of the batch are skipped.
-
-`Ctrl+C` while a turn is running exits Yoker after the same clean teardown;
-press it twice to force-quit immediately. At the idle prompt, `Ctrl+C`
-behaves as before.
-
-Note: keystrokes typed while a turn is running (other than the abort
-shortcuts) are not buffered — they are discarded and will not appear in
-the next prompt. Wait for the prompt before typing your next message.
-
-### Interactive Input Features
-
-The session supports:
-
-| Feature | How to use |
-|---------|------------|
-| Multiline input | `Esc+Enter` adds newlines, `Enter` submits |
-| Command history | `Up`/`Down` arrows navigate previous messages |
-| History search | `Ctrl+R` searches through history |
-| Mouse support | Click to position cursor |
-
-### Slash Commands
-
-| Command | Description |
-|---------|-------------|
-| `/help` | Show available commands |
-| `/think on\|off\|silent` | Enable, disable, or silence LLM thinking trace |
-| `/skills` | List available skills |
-| `/context` | Show current conversation context |
-| `/tools` | List all known tools with availability |
-| `/agents` | Show loaded agent and known agents |
-| `/export [path]` | Export the last response to a file (default: `yoker-response-<HHMMSS>.md` in the current directory) |
-
-Any command name that matches a loaded skill is treated as a skill invocation. For
-example, if a skill named `example` is loaded, `/example` injects the skill content
-into the conversation.
-
-### Thinking Mode
-
-When enabled, the LLM shows its reasoning process in gray:
-
-```
-[Thinking]
-Let me analyze this request...
-I should check the file structure first...
-
-[Response]
-Based on my analysis, here's what I found...
-```
-
-### Command Line Options
-
-```bash
-python -m yoker --help
-```
-
-Key options generated from the Clevis configuration schema:
-
-| Flag | Description |
-|------|-------------|
-| `--backend-ollama-model MODEL` | Model to use (overrides config) |
-| `--agents-definition PATH` | Path to agent definition file (Markdown with frontmatter) |
-| `--ui-mode interactive\|batch` | Run in interactive or batch mode |
-| `--ui-show-thinking` | Show thinking output |
-| `--ui-show-tool-calls` | Show tool call information |
-| `--ui-show-stats` | Show turn statistics |
-| `--with PACKAGE` | Load a Python package plugin (repeatable) |
-
-The `--with` argument is intercepted before Clevis parses the rest of the command line,
-so it can be combined with any other option:
-
-```bash
-python -m yoker --with yoker_plugin_demo --agents-definition examples/agents/researcher.md
-```
+### Session Persistence
 
 ### Session Persistence
 
@@ -519,7 +406,7 @@ Then load plugins with `--with`:
 ```bash
 # Install and load a plugin
 pip install pkgq
-python -m yoker --with pkgq
+yoker-cli --with pkgq
 ```
 
 When you load a plugin for the first time, Yoker displays a confirmation dialog
@@ -533,8 +420,7 @@ After accepting a plugin, you can trust it permanently by adding to your config:
 pkgq = true
 ```
 
-Verify loaded components with `/skills` and `/tools` commands.
-
+Verify loaded components with the `/skills` and `/tools` slash commands (chat REPL).
 For comprehensive plugin documentation including the complete workflow, security
 best practices, and troubleshooting, see [Using Plugins](plugins.md).
 
@@ -569,11 +455,6 @@ You are a research assistant specialized in finding and analyzing information.
 ```
 
 ### Using Agent Definitions
-
-```bash
-# Load an agent definition
-python -m yoker --agents-definition examples/agents/researcher.md
-```
 
 Programmatically:
 
@@ -658,11 +539,9 @@ Yoker auto-discovers configuration files in this order:
 2. `~/.yoker.toml` (user home directory)
 3. Built-in defaults
 
-You can also specify an explicit config file with Clevis:
-
-```bash
-python -m yoker --config path/to/config.toml
-```
+You can also specify an explicit config file via the CLI flags (config-first
+command shape in yoker-cli: e.g. `yoker-cli --config path/to/config.toml chat`);
+from Python, pass the config through the facade kwargs (see `yoker.api`).
 
 ## Available Tools
 
@@ -726,7 +605,8 @@ Running Git operations (status, log, diff) on a repository.
 
 ![Commands Demo](_static/demo-commands.svg)
 
-Using `/help`, `/think on`, and `/think off` slash commands.
+Using `/help`, `/think on`, and `/think off` slash commands (chat REPL; see
+yoker-cli docs).
 
 ### Thinking Mode
 

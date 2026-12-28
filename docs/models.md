@@ -110,8 +110,8 @@ documentation for the latest available models:
 
 You can select a model in three ways:
 
-1. **Bootstrap wizard** — run `python -m yoker` with no config present. The
-   wizard presents the curated list for your chosen provider.
+1. **Bootstrap wizard** — run `yoker init` (yoker-cli) with no config present.
+   The wizard presents the curated list for your chosen provider.
 2. **Config file** — set `model` under your provider's section in `yoker.toml`
    or `~/.yoker.toml`.
 3. **Agent definition** — set `model` in the YAML frontmatter of an agent

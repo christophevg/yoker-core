@@ -57,15 +57,16 @@ chmod 600 ~/.yoker.toml
 
 ### Basic Usage
 
-Install the plugin package (if not already installed), then run Yoker with `--with`:
+Install the plugin package (if not already installed), then run Yoker with `--with`
+(the `--with` flag works on the interactive CLI commands, e.g. `yoker-cli chat`):
 
 ```bash
 # Using uvx (recommended for one-time use)
-uvx --with pkgq yoker --with pkgq
+uvx --with pkgq yoker-cli --with pkgq
 
 # Or install first, then run
 pip install pkgq
-python -m yoker --with pkgq
+yoker-cli --with pkgq
 ```
 
 ### Multiple Plugins
@@ -73,7 +74,7 @@ python -m yoker --with pkgq
 Load multiple plugins by repeating the `--with` argument:
 
 ```bash
-python -m yoker --with plugin-one --with plugin-two --with plugin-three
+yoker-cli --with plugin-one --with plugin-two --with plugin-three
 ```
 
 ### Plugin Confirmation Dialog
@@ -260,11 +261,11 @@ The `pkgq` package is the first PyPI-published Yoker plugin. Here's the complete
 
 ```bash
 # One-time use with uvx
-uvx --with pkgq yoker --with pkgq
+uvx --with pkgq yoker-cli --with pkgq
 
 # Or install first
 pip install pkgq
-python -m yoker --with pkgq
+yoker-cli --with pkgq
 ```
 
 ### First-Time Setup
@@ -513,7 +514,7 @@ Error: Plugin 'plugin-name' not found
 ```bash
 pip install plugin-name
 # or with uvx
-uvx --with plugin-name yoker --with plugin-name
+uvx --with plugin-name yoker-cli --with plugin-name
 ```
 
 ### Permission Denied on Config

@@ -76,12 +76,12 @@ the same configuration automatically. You only run the wizard once.
 If you want to try Yoker on its own before using it through another app, run:
 
 ```bash
-pip install yoker
-python -m yoker
+pip install yoker-cli
+yoker-cli chat
 ```
 
-The wizard appears on first launch. Once configured, Yoker drops you into an
-interactive chat session so you can confirm the model responds.
+The wizard appears on first launch. Once configured, yoker-cli drops you into
+an interactive chat session so you can confirm the model responds.
 
 ## Next steps
 

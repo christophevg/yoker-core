@@ -5,7 +5,7 @@ agent" moment with yoker, using Ollama's **free tier**. No paid accounts, no
 API keys required for the basic path.
 
 If you already have Python and `uv` installed, jump to
-[Install yoker](#install-yoker).
+[Install yoker](#step-2-install-yoker).
 
 ```{contents}
 :local:
@@ -112,43 +112,49 @@ uv --version
 
 ## Step 2 — Install yoker
 
-The simplest path, using `uv` (no virtual environment to manage):
+The interactive CLI experience lives in the **yoker-cli** satellite. The
+simplest path, using `uv` (no virtual environment to manage):
 
 ```bash
-uv tool install yoker
+uv tool install yoker-cli
 ```
 
-This installs the `yoker` command on your PATH. You can now run `yoker` from
-anywhere.
+This installs the `yoker-cli` command on your PATH. You can now run
+`yoker-cli` from anywhere.
 
 Prefer to try it once without a permanent install? Use `uvx`:
 
 ```bash
-uvx yoker
+uvx yoker-cli
 ```
 
 If you prefer plain `pip`, that works too:
 
 ```bash
-pip install yoker
+pip install yoker-cli
 ```
+
+(Installing the umbrella `yoker` dispatcher with the `cli` extra —
+`pip install "yoker[cli]"` — gives you the same experience through
+`yoker cli …`.)
 
 Whichever route you take, verify the install:
 
 ```bash
-yoker --version
+yoker-cli --version
 ```
 
 ---
 
 ## Step 3 — Run yoker for the first time
 
-The first time you run `yoker`, it detects that no configuration exists yet and
-launches the **bootstrap wizard** — a short, guided setup that writes your
-`~/.yoker.toml` config file for you.
+The first time you run `yoker-cli chat` (or just `yoker-cli` — `chat` is the
+default), it detects that no configuration exists yet and launches the
+**bootstrap wizard** — a short, guided setup that writes your `~/.yoker.toml`
+config file for you.
 
 ```bash
-yoker
+yoker-cli
 ```
 
 The wizard walks you through a few steps:
@@ -182,7 +188,7 @@ explanation of what yoker is and why the wizard exists, see
 Here's an actual recording of the wizard, with a setup for Google Gemini:
 
 ```console
-% uvx yoker
+% uvx yoker-cli
 Step 1 of 6: Welcome
 Welcome to yoker — a provider-neutral AI backend for running agentic workflows.
 yoker connects to model providers and gives your tools, skills,
@@ -306,7 +312,7 @@ Type a simple prompt and press **Enter**:
 ```
 
 The model responds, streamed in real time. That is your "it works!" moment —
-yoker is configured, connected to Ollama's free tier, and answering prompts.
+yoker-cli is configured, connected to Google Gemini's free tier, and answering prompts.
 
 A few more things to try:
 
@@ -370,8 +376,8 @@ When you are done, quit with **Ctrl+D** (or **Ctrl+Z** on Windows).
 
 A quick recap so the next steps make sense:
 
-- You installed Python, `uv`, and yoker.
-- yoker detected no config and ran the **bootstrap wizard**, which wrote
+- You installed Python, `uv`, and `yoker-cli`.
+- `yoker-cli` detected no config and ran the **bootstrap wizard**, which wrote
   `~/.yoker.toml` for you.
 - That single config file now backs every yoker-based app you run — you only
   go through the wizard once.

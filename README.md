@@ -19,22 +19,28 @@ pip install yoker
 
 ## Quick Start
 
-Run Yoker interactively (default — equivalent to `yoker chat`):
+Embed the agent harness in your own applications (SDK):
 
-```bash
-python -m yoker
+```python
+import asyncio
+
+import yoker
+
+
+async def main():
+    answer = await yoker.process("What is 2+2?")
+    print(answer)
+
+
+asyncio.run(main())
 ```
 
-Or with an agent definition:
+For the interactive CLI experience — chat REPL, non-interactive runs, interval
+loops — install the satellite CLI package:
 
 ```bash
-python -m yoker --agents-definition examples/agents/researcher.md
-```
-
-Run an agentic package non-interactively:
-
-```bash
-python -m yoker run pkgq
+pip install yoker-cli
+yoker-cli chat
 ```
 
 Example session:
@@ -43,79 +49,58 @@ Example session:
 
 ## CLI Commands
 
-Yoker provides seven subcommands. When no subcommand is given, `chat` is assumed
-for backward compatibility — `yoker --backend-ollama-model X` routes to
-`yoker chat --backend-ollama-model X`.
+The interactive commands — `chat`, `run`, `loop`, `init` — live in the
+[yoker-cli](https://github.com/christophevg/yoker-cli) satellite
+([docs](https://yoker-cli.readthedocs.io/)); the utility commands remain in
+this distribution:
 
-| Command | Description |
-|---------|-------------|
-| `yoker chat` | Start the interactive REPL (default subcommand) |
-| `yoker run <source>` | Run an agentic package non-interactively |
-| `yoker loop <source>` | Run an agentic package at intervals |
-| `yoker inspect <source>` | Display a read-only report about a source |
-| `yoker init` | Generate a default configuration file |
-| `yoker config` | Display the effective configuration |
-| `yoker container <source>` | Generate container setup for an agentic package |
+| Command | Package | Description |
+|---------|---------|-------------|
+| `yoker-cli chat` | yoker-cli | Interactive REPL (default) |
+| `yoker-cli run` | yoker-cli | Run an agentic package non-interactively |
+| `yoker-cli loop` | yoker-cli | Run an agentic package at intervals |
+| `yoker init` | yoker-cli | Generate a default configuration file |
+| `yoker inspect` | yoker-core | Read-only report about a source |
+| `yoker config` | yoker-core | Display the effective configuration |
+| `yoker container` | yoker-core | Container setup for an agentic package |
 
-```bash
-yoker --help            # list all subcommands
-yoker run --help        # show flags for a specific subcommand
-```
+With the umbrella `yoker` dispatcher installed, these are also reachable as
+`yoker cli chat`, `yoker init`, `yoker inspect`, etc. — see the
+[dispatching model](https://yoker.readthedocs.io/en/latest/dispatch/).
 
-### `yoker chat` — Interactive REPL
+### The interactive commands (yoker-cli)
 
-The default subcommand. Provides a rich terminal UI with multiline input,
-command history, streaming output, and tool call display. Runs the bootstrap
-wizard on first use when no config file exists.
-
-```bash
-yoker                           # same as `yoker chat`
-yoker chat                      # explicit
-yoker chat --ui-mode batch       # batch mode (stdin/stdout)
-yoker chat --with pkgq           # load a plugin
-yoker chat --agents-definition examples/agents/researcher.md
-```
-
-Key flags (all Config flags are available — see `yoker chat --help`):
-
-| Flag | Effect |
-|------|--------|
-| `--ui-mode {interactive,batch}` | Select UI handler |
-| `--ui-show-thinking` | Show LLM reasoning trace |
-| `--ui-show-tool-calls` | Show tool call details |
-| `--ui-show-stats` | Show turn statistics |
-| `--with <package>` | Load a plugin package |
-| `--agents-definition <path>` | Load an agent definition file |
-| `--session-id <name>` | Start a new named session |
-| `--resume <name>` | Resume a named session; `last` resumes the most recently active one |
-
-### `yoker run <source>` — Run an Agentic Package
-
-The flagship capability. Loads a source (Python module, GitHub URL, folder, or
-zip file) containing an `agent.toml` manifest and runs it non-interactively.
-The manifest specifies which agent to use and what initial prompt to send.
+The rich terminal UI — multiline input, command history, streaming output, tool
+call display — and the full flag reference live with the satellite. Highlights:
 
 ```bash
-yoker run pkgq                                       # Python module
-yoker run https://github.com/christophevg/pkgq        # GitHub URL
-yoker run ./my-folder                                 # local folder
-yoker run ./my-package.zip                            # zip file
-
-yoker run pkgq --agent researcher --prompt "analyze"  # override manifest
-yoker run pkgq --dry-run                             # preview without executing
-yoker run pkgq --persist --session-id my-run          # persist session
+yoker-cli                        # chat is the default
+yoker-cli run --source pkgq     # non-interactive package run
+yoker-cli loop --source pkgq --interval 60
+yoker init                       # config wizard / default config
 ```
 
-Key flags:
+Full reference: [yoker-cli command reference](
+https://yoker-cli.readthedocs.io/en/latest/cli/).
 
-| Flag | Effect |
-|------|--------|
-| `<source>` | Source to run (module, URL, folder, or zip) |
-| `--agent <name>` | Override the manifest's agent |
-| `--prompt <text>` | Override the manifest's prompt |
-| `--dry-run` | Resolve and print manifest info without executing |
-| `--persist` | Enable context persistence (saves session to JSONL) |
-| `--session-id <id>` | Session ID for persistence |
+### Agentic packages: `run`, `loop`, `init` (yoker-cli)
+
+The flagship `run` capability — load a source (Python module, GitHub URL,
+folder, or zip) containing an `agent.toml` manifest and run it
+non-interactively — plus the interval `loop` and the `init` config wizard,
+all live in yoker-cli. Command shape (config-first, `--source`):
+
+```bash
+yoker-cli run --source pkgq                            # Python module
+yoker-cli run --source https://github.com/christophevg/pkgq
+yoker-cli run --source pkgq --agent researcher --prompt "analyze"
+yoker-cli run --source pkgq --dry-run                  # preview, no execution
+yoker-cli loop --source pkgq --interval 60             # run every 60 seconds
+yoker init                                             # config wizard / defaults
+```
+
+Full flag tables: [yoker-cli command reference](
+https://yoker-cli.readthedocs.io/en/latest/cli/).
 
 **Trust model:** sources must pass the trust gate before any code is executed.
 The trust gate uses your own config (not the source's manifest overrides), so a
@@ -135,30 +120,6 @@ Use `yoker inspect <source>` to safely preview a source before trusting it.
 See [Creating Agentic Packages](docs/guides/creating-agentic-packages.md) for
 the `agent.toml` manifest format and how to create your own runnable packages.
 
-### `yoker loop <source>` — Interval Execution
-
-Runs an agentic package at intervals, reusing the `yoker run` execution path.
-The source is resolved, trusted, and loaded once; each iteration sends the same
-prompt through the agent.
-
-```bash
-yoker loop pkgq --interval 60                        # run every 60 seconds
-yoker loop pkgq --interval 60 --max-iterations 3    # stop after 3 runs
-yoker loop pkgq --persist --session-id loop-1       # reuse context across runs
-yoker loop pkgq --max-duration 3600                 # stop after 1 hour
-```
-
-Key flags (in addition to all `yoker run` flags):
-
-| Flag | Default | Effect |
-|------|---------|--------|
-| `--interval <seconds>` | 300 | Seconds between iterations |
-| `--max-iterations <n>` | 100 | Stop after N iterations |
-| `--max-duration <seconds>` | none | Stop after a wall-clock time limit |
-
-The loop stops on `--max-iterations`, `--max-duration`, 3 consecutive failures
-(with exponential backoff), or `Ctrl+C` (graceful shutdown with a summary).
-
 ### `yoker inspect <source>` — Read-Only Source Report
 
 Displays a human-readable report about a source without executing any code. No
@@ -169,7 +130,7 @@ the package, so the report notes that trust is required.
 ```bash
 yoker inspect pkgq                    # inspect a Python module
 yoker inspect ./my-folder             # inspect a local folder
-yoker inspect https://github.com/x/y # clone and inspect (read-only)
+yoker inspect https://github.com/x/y  # clone and inspect (read-only)
 ```
 
 The report shows:
@@ -178,30 +139,6 @@ The report shows:
 - **What it uses**: dependencies from `pyproject.toml`, `tools_module` declaration
 - **What it does**: the agent and prompt from the manifest's `[run]` section
 - **Config overrides**: any config fields the manifest overrides
-
-### `yoker init` — Generate Configuration
-
-Creates a `~/.yoker.toml` configuration file. Interactive mode (default) runs
-the bootstrap wizard for guided first-run setup. Non-interactive mode writes a
-default config with all values at defaults.
-
-```bash
-yoker init                          # interactive wizard (default)
-yoker init --no-interactive         # write defaults without prompting
-yoker init --path ./my-config.toml  # write to a custom location
-yoker init --force                  # overwrite an existing file
-```
-
-Key flags:
-
-| Flag | Effect |
-|------|--------|
-| `--no-interactive` | Write a default config without the wizard |
-| `--path <path>` | Write to a custom location instead of `~/.yoker.toml` |
-| `--force` | Overwrite an existing config file |
-
-Written files always have `chmod 600` permissions. The `--path` flag rejects
-forbidden system prefixes (e.g. `/etc`, `/usr`).
 
 #### Master Switch: `enabled`
 
@@ -213,7 +150,7 @@ enable Yoker, set `enabled = true` in your config:
 enabled = true  # Master switch — set to true to acknowledge the risks
 ```
 
-Without this, Yoker refuses to run. The default `yoker init` output writes
+Without this, Yoker refuses to run. The `yoker init` default output writes
 `enabled = false`; you must manually change it to `true`.
 
 ### `yoker config` — Display Effective Configuration
@@ -262,57 +199,16 @@ Key flags:
 
 ## Usage Modes
 
-Yoker supports three ways to run: interactive CLI, batch/non-interactive, and as a library.
-
-### Interactive Mode
-
-Interactive mode is the default. It provides a rich terminal UI with multiline input, command history, streaming output, and tool call display.
-
-```bash
-python -m yoker
-
-# With an agent definition
-python -m yoker --agents-definition examples/agents/researcher.md
-
-# Hide tool calls and statistics
-python -m yoker --ui-mode interactive
-```
-
-See [Interactive Input](#interactive-input) and [Slash Commands](#slash-commands) for the available keyboard shortcuts and commands.
-
-### Batch Mode
-
-Batch mode reads input from stdin and writes response content to stdout. Thinking, tool calls, errors, and statistics are written to stderr. This makes Yoker usable in pipelines and scripts.
-
-```bash
-# Single prompt
-python -m yoker --ui-mode batch
-Hello, how can you help me?
-^D
-
-# Pipe input
-printf "Hello\nWhat is 2+2?\n" | python -m yoker --ui-mode batch
-
-# Show thinking and tool calls on stderr
-printf "Hello\n" | python -m yoker --ui-mode batch --ui-show-thinking --ui-show-tool-calls
-```
-
-Batch mode options:
-
-| Flag | Effect |
-|------|--------|
-| `--ui-mode batch` | Enable batch mode |
-| `--ui-show-thinking` | Print thinking/trace output to stderr |
-| `--ui-show-tool-calls` | Print tool call information to stderr |
-| `--ui-show-stats` | Print turn statistics to stderr |
+Yoker runs in three ways: as an embedded library (the SDK role), or driven
+through the CLI surface carried by yoker-cli (interactive chat REPL or
+non-interactive batch mode — see [yoker-cli](
+https://yoker-cli.readthedocs.io/) for those flows).
 
 ### Library Usage
 
 Yoker is designed to be embedded as a library. The top-level `yoker` package
 exposes a thin Pythonic facade (MBI-003) as the recommended high-level API,
 plus a lower-level `Agent` + `UIBridge` path for full control.
-
-#### Python API (recommended)
 
 | Function | Use |
 |----------|-----|
@@ -419,11 +315,11 @@ Load plugins with `--with`:
 
 ```bash
 # Using uvx (recommended)
-uvx --with pkgq yoker --with pkgq
+uvx --with pkgq yoker-cli --with pkgq
 
 # Or install first
 pip install pkgq
-python -m yoker --with pkgq
+yoker-cli --with pkgq
 ```
 
 ### Security Workflow
@@ -476,42 +372,21 @@ See [docs/rationale.md](docs/rationale.md) for the full rationale and comparison
 ## Features
 
 **Current Features:**
-- [x] CLI subcommands - `chat`, `run`, `loop`, `inspect`, `init`, `config`, `container`
-- [x] Agentic packages - Run sources (module, GitHub, folder, zip) via `yoker run` with `agent.toml` manifest
-- [x] Chat loop - Interactive conversation with any configured provider
-- [x] Multi-provider backends - Ollama (native SDK), OpenAI, Anthropic, Google Gemini, and 100+ providers via LiteLLM
-- [x] Bootstrap wizard - Interactive first-run setup that writes `~/.yoker.toml` for you
-- [x] Tool calling - Structured tool execution with parameters
-- [x] `read` tool - Read file contents with guardrails
-- [x] `list` tool - Directory listing with pattern filtering and visible reporting of entries hidden by ignore rules
-- [x] `write` tool - Write files with overwrite protection, automatic parent-directory creation, and a diff of the applied change in the result
-- [x] `update` tool - Edit existing files with replace, insert, and delete operations, anchor-based insertion relative to a unique anchor, and a diff of the applied change in the result
-- [x] `search` tool - Search file contents with regex or filenames with glob, with visible reporting of matches hidden by ignore rules
-- [x] `existence` tool - Check if files or folders exist with security hardening
-- [x] `mkdir` tool - Create directories with recursive parent creation and depth limits
-- [x] `git` tool - Git operations (status, log, diff, branch, show) with permission-controlled commit/push
-- [x] `github` tool - GitHub operations via `gh` CLI (issues, PRs, workflows, releases, labels; read ops always available, write ops like `issue_create`, `issue_comment`, `issue_edit`, `label_create`, `pr_create` require config opt-in; write ops may omit `repo` to use the current git repository)
-- [x] `make` tool - Execute Makefile targets (e.g., `make check`, `make test`, `make docs/html`) with target validation, per-target env var allowlist, and process-group timeout enforcement.
-- [x] `websearch` tool - Web search with SSRF protection, domain filtering, and rate limiting
-- [x] `webfetch` tool - Fetch web content with SSRF protection, URL validation, and size limits
-- [x] `sleep` tool - Pause execution (1–300s) for polling intervals between checks
-- [x] `agent` tool - Spawn subagents with isolated context and recursion limits; spawned agents start with a FRESH context (context files and system prompt pre-loaded, no conversation history) and persistent agents occupy a session slot until released
-- [x] `skill` tool - Invoke skills dynamically by name with full content loading
-- [x] Slash commands - Built-in commands: `/help`, `/think on|off|silent`, `/skills`, `/context`, `/tools`, `/agents`
-- [x] Thinking mode - LLM reasoning trace with gray output (on/off/silent)
+- [x] SDK / Pythonic facade - `yoker.process` / `yoker.do` / `yoker.agent` / `yoker.session` (interactive CLI commands live in the [yoker-cli](https://yoker-cli.readthedocs.io/) satellite)
+- [x] Agentic packages - Run sources (module, GitHub, folder, zip) via yoker-cli's `run` command with `agent.toml` manifest
+- [x] Multi-provider backends - Ollama (native SDK), OpenAI, Anthropic, Google Gemini, and 100+ providers via LiteLLM (optional extra)
+- [x] Tool calling - Structured tool execution with parameters and static permissions
+- [x] Tools shipped with the SDK - `read`, `list`, `write`, `update`, `search`, `existence`, `mkdir`, `git`, `github`, `make`, `websearch`, `webfetch`, `sleep`, `agent`, `skill` — each with guardrails and permissions (detailed below)
 - [x] Streaming - Real-time token streaming from any provider
-- [x] Configuration - TOML-based configuration system via Clevis
-- [x] Agent definitions - Load agents from Markdown files with YAML frontmatter
-- [x] Package plugins - Load tools, skills, agents, and pipeline hooks from Python packages with `--with`
-- [x] Multiline input - `Esc+Enter` for newlines, `Enter` to submit
-- [x] Turn abort - `Esc+Esc` while a turn is running aborts it cleanly: the agent stays usable, partial streaming output is discarded, a running tool finishes and its result is kept (no Ctrl+C + resume dance)
-- [x] Rich output - Styled terminal output with Rich
+- [x] Multiline input - `Esc+Enter` for newlines, `Enter` to submit *(interactive UI, in yoker-cli)*
+- [x] Turn abort - `Esc+Esc` while a turn is running aborts it cleanly: the agent stays usable, partial streaming output is discarded, a running tool finishes and its result is kept (no Ctrl+C + resume dance) *(interactive UI, in yoker-cli)*
+- [x] Rich output - Styled terminal output with Rich *(interactive UI, in yoker-cli)*
 - [x] Event-driven architecture - Library-first design with event emission
 - [x] Context persistence - Session resumption with JSONL storage
 - [x] Event logging - Full session replay capability
 - [x] Demo scripts - Generate documentation screenshots from Markdown scripts
 - [x] Schema-driven guardrails - Tool parameters are annotated with `yoker.tools.annotations` markers (`Path`, `Url`, `Query`, `Text`); the harness strips the metadata before sending schemas to the model and dispatches the matching guardrail at execution time
-- [x] Protected files - SOFT guardrail blocking agent `write`/`update` to a configurable denylist (`**/Makefile`, `**/pyproject.toml`, `**/yoker.toml`, `**/uv.lock`, `**/.git/config`, `**/.github/workflows/*.yml`, ... — `**/` patterns protect these names at any depth, so scratch subdirectories don't bypass the denylist) with interactive approve-on-diff in `yoker chat` and a simple block in batch/`yoker run`; empty tuple opts out
+- [x] Protected files - SOFT guardrail blocking agent `write`/`update` to a configurable denylist (`**/Makefile`, `**/pyproject.toml`, `**/yoker.toml`, `**/uv.lock`, `**/.git/config`, `**/.github/workflows/*.yml`, ... — `**/` patterns protect these names at any depth, so scratch subdirectories don't bypass the denylist) with interactive approve-on-diff in the chat REPL and a simple block in batch mode; empty tuple opts out
 - [x] Permissions - Static TOML-based access control
 - [x] Secure API key handling - Masked input during bootstrap, config files written with `chmod 600`
 - [x] Multi-agent orchestration - Run coordinated agent teams (`Session.spawn()`, inter-agent messaging, ephemeral agents with `release_agent`)
@@ -527,42 +402,14 @@ See [docs/rationale.md](docs/rationale.md) for the full rationale and comparison
 - [ ] Tool result caching - Reduce redundant calls
 - [ ] Parallel tool execution - Concurrent read operations
 
-### Interactive Input
+### Interactive Input (in yoker-cli)
 
-The interactive session supports:
-
-- **Multiline input**: Press `Esc+Enter` to add newlines, `Enter` to submit
-- **Command history**: Up/Down arrows navigate previous messages
-- **History search**: `Ctrl+R` to search through history
-- **Keyboard navigation**: Arrow keys, Ctrl+A/E for cursor positioning
-- **Text selection**: Click and drag to select output, copy with Ctrl+Shift+C or Cmd+C
-- **Turn abort**: While a turn is running, press `Esc` twice (within ~0.6 s) to abort it cleanly — partial streaming output is discarded and the session returns to the prompt. If a tool was executing, it finishes and its result is kept. `Ctrl+C` while a turn is running exits after the same clean teardown.
-- **No type-ahead**: Keystrokes typed while a turn is running (other than the abort shortcuts) are discarded — wait for the prompt before typing your next message.
-
-### Slash Commands
-
-| Command | Description |
-|---------|-------------|
-| `/help` | Show available commands |
-| `/think on\|off` | Enable/disable LLM thinking trace |
-| `/skills` | List available skills |
-| `/context` | Show current conversation context |
-| `/tools` | List available tools and their availability |
-| `/agents` | Show loaded and available agents |
-| `/export [path]` | Export the last response to a file (default: `yoker-response-<HHMMSS>.md` in the current directory) |
-
-### Thinking Mode
-
-When thinking is enabled, the LLM shows its reasoning process:
-
-```
-[Thinking]
-Let me analyze this step by step...
-First, I need to understand the file structure...
-
-[Response]
-Based on my analysis, here's what I found...
-```
+The interactive REPL experience — multiline input, command history, slash
+commands, turn abort, thinking mode — is documented in the
+[yoker-cli chat-experience page](
+https://yoker-cli.readthedocs.io/en/latest/chat-experience/). The underlying
+capabilities (streaming, context persistence, event logging) are provided by
+this SDK.
 
 ### Demo Session Script
 
@@ -575,10 +422,10 @@ Yoker auto-discovers configuration files:
 1. `./yoker.toml` (current directory)
 2. `~/.yoker.toml` (user home directory)
 3. Built-in defaults
-
-```bash
-# Zero-configuration startup - uses auto-discovered config
-python -m yoker
+```python
+# Zero-configuration startup - the SDK discovers config automatically
+import asyncio, yoker
+print(asyncio.run(yoker.process("What is 2+2?")))
 ```
 
 Or create a `yoker.toml` file for explicit configuration. Yoker supports multiple
@@ -704,7 +551,7 @@ Notes:
   however it likes. Per-tool ``enabled`` stays honored when a tool-named
   ToolConfig field happens to exist (``[tools.<package>.<tool>] enabled =
   false`` drops that tool), but is optional.
-- Source plugins (``agent.toml``-declared ``yoker run`` sources) load after
+- Source plugins (``agent.toml``-declared package-run sources) load after
   the trust gate and are not bootstrap-augmented — their tool config comes
   with class defaults.
 
@@ -736,10 +583,10 @@ Yoker's tools.
 
 **Behavior:**
 
-- **Interactive mode (`yoker chat`)**: a write/update to a protected file
+- **Interactive mode (chat REPL)**: a write/update to a protected file
   shows a unified diff and prompts `y/N`. Apply on approval, block on
   denial. Empty input, EOF, or `Ctrl+C` deny (fail-safe).
-- **Batch mode (`--ui-mode batch`) and non-interactive `yoker run`**:
+- **Batch mode and non-interactive package runs**:
   protected writes are blocked with an error returned to the agent.
 
 **Custom UI handlers** implement `confirm_approval(path, diff) -> bool` on
@@ -759,9 +606,9 @@ api_key = "${OPENAI_API_KEY}"  # Interpolated from environment variables
 model = "gpt-4o-mini"
 ```
 
-The bootstrap wizard (run `python -m yoker` with no config present) writes
-`~/.yoker.toml` for you interactively, including masked API key entry and
-`chmod 600` file permissions. See [Model Catalog](docs/models.md) for the
+The bootstrap wizard (run `yoker init` — yoker-cli — with no config present)
+writes `~/.yoker.toml` for you interactively, including masked API key entry
+and `chmod 600` file permissions. See [Model Catalog](docs/models.md) for the
 curated model lists per provider.
 
 See `examples/yoker.toml` for the full configuration reference.
@@ -798,8 +645,8 @@ Yoker supports multiple LLM providers through a dual backend architecture:
 | Any LiteLLM provider | LiteLLM | Varies | Varies |
 
 The bootstrap wizard offers curated model lists for each provider. See
-[Model Catalog](docs/models.md) for the full list, or run `python -m yoker`
-with no config to launch the wizard.
+[Model Catalog](docs/models.md) for the full list, or run `yoker init`
+(yoker-cli) with no config to launch the wizard.
 
 **Security**: API keys are collected via masked input during bootstrap, and
 config files are written with `chmod 600` permissions. API keys can also be
