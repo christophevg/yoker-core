@@ -1,3 +1,28 @@
+## Unreleased
+
+### Added
+- **Shared async command runner** (`yoker.tools.command_runner`): all
+  CLI-backed builtin tools (`git`, `github`, `make`, `notify`) execute
+  their subprocesses through one `run_command()` seam with uniform
+  policy — argv-style invocation (never shell), process-group spawn +
+  group kill on timeout (POSIX `killpg`, Windows fallback), 5s
+  grace-reap preserving partial output, and `utf-8/replace` decoding.
+  Typed outcomes (`CommandNotFound`, `CommandTimeout` carrying partial
+  output) map to each tool's existing error strings. Tool tests are
+  re-pointed from the asyncio `create_subprocess_exec` seam to the
+  runner seam; kill-policy mechanics are covered at runner level.
+
+### Changed
+- **`notify` gains its first execution timeout** (10s): `osascript`
+  previously ran with no cap and could block the event loop forever.
+- **`github` helper flows gain timeout kill**: `_convert_to_draft`,
+  `_run_gh` and `_fetch_api_comments` previously leaked processes on
+  timeout; kill-group + grace-reap now apply to all five of its
+  execution sites.
+- `git`'s private `_execute_command` wrapper deleted — its bare
+  `proc.kill()` (no group kill, no grace-reap) is superseded by the
+  runner.
+
 ## 0.14.1 — 2026-12-26
 
 ### Added
