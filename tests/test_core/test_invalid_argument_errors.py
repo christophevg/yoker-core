@@ -176,6 +176,66 @@ class TestBindingErrors:
     assert result.result == "a:3"
 
 
+class TestExecutorInjectedContext:
+  """Executor-injected ctx must bind the tool but never reach classification.
+
+  Binding uses the executor-extended kwargs (model args + injected ctx),
+  while _describe_binding_error classifies ONLY the model-facing set: the
+  model can never send or correct ctx, so ctx must not be reported as an
+  unknown argument (nor mask a real typo behind it).
+  """
+
+  @pytest.mark.asyncio
+  async def test_ctx_tool_unknown_argument_excludes_ctx(self) -> None:
+    from yoker.core._processing import _execute_tool
+    from yoker.tools.context import ToolContext
+
+    def ctx_tool(path: str, ctx: ToolContext) -> str:
+      """Return a test result."""
+      return path
+
+    spec = build_tool_spec(ctx_tool)
+    agent = MagicMock()
+    result = await _execute_tool(spec, agent, {"path": "a", "extra": "b"})
+
+    assert not result.success
+    assert "unknown argument(s): extra" in result.error
+    assert "argument(s): ctx" not in result.error
+
+  @pytest.mark.asyncio
+  async def test_ctx_tool_missing_required_excludes_ctx(self) -> None:
+    from yoker.core._processing import _execute_tool
+    from yoker.tools.context import ToolContext
+
+    def ctx_tool(path: str, *, ctx: ToolContext) -> str:
+      """Return a test result."""
+      return path
+
+    spec = build_tool_spec(ctx_tool)
+    agent = MagicMock()
+    result = await _execute_tool(spec, agent, {})
+
+    assert not result.success
+    assert "missing required argument(s): path" in result.error
+    assert "argument(s): ctx" not in result.error
+
+  @pytest.mark.asyncio
+  async def test_valid_ctx_call_still_binds(self) -> None:
+    from yoker.core._processing import _execute_tool
+    from yoker.tools.context import ToolContext
+
+    def ctx_tool(path: str, ctx: ToolContext) -> str:
+      """Return a test result."""
+      return path
+
+    spec = build_tool_spec(ctx_tool)
+    agent = MagicMock()
+    result = await _execute_tool(spec, agent, {"path": "a"})
+
+    assert result.success
+    assert result.result == "a"
+
+
 # ---------------------------------------------------------------------------
 # JSON-parse failure hint (_execute_single_tool_call)
 # ---------------------------------------------------------------------------

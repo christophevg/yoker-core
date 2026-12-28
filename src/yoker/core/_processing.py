@@ -2346,13 +2346,20 @@ async def _execute_tool(spec: ToolSpec, agent: Any, tool_args: dict[str, Any]) -
   # so popping from it would hide post_filter from the UI display and any
   # event handlers that inspect arguments after execution.
   post_filter = tool_args.get("post_filter", None)
+  # kwargs = the model-facing arguments (what the model actually sent,
+  # minus the harness-native post_filter). Binding additionally receives
+  # the executor-injected ctx, but classification (_describe_binding_error)
+  # MUST see only the model-facing set: the model can never send or correct
+  # ctx, so reporting it as "unknown argument" (or worse, masking a real
+  # typo behind it) makes the error self-correctability impossible.
   kwargs = {k: v for k, v in tool_args.items() if k != "post_filter"}
+  binding_kwargs = dict(kwargs)
   if _tool_needs_context(spec):
-    kwargs["ctx"] = _build_tool_context(agent, spec)
+    binding_kwargs["ctx"] = _build_tool_context(agent, spec)
 
   # Bind arguments
   try:
-    bound = sig.bind(**kwargs)
+    bound = sig.bind(**binding_kwargs)
     bound.apply_defaults()
   except TypeError as e:
     return ToolResult(
