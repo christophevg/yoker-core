@@ -6,7 +6,6 @@ restrictions, output sanitization), and error handling.
 """
 
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -23,11 +22,9 @@ from yoker.config import (
   WriteToolConfig,
 )
 from yoker.tools import ToolRegistry
+from yoker.tools.command_runner import CommandNotFound, CommandTimeout
 from yoker.tools.context import ToolContext
 from yoker.tools.guardrails.path import WritePathGuardrail
-
-# Import the actual module (not the function exported in __init__.py)
-git_module = sys.modules["yoker.builtin.git"]
 
 
 # A simple async approval handler for tests: always returns True.
@@ -2172,14 +2169,11 @@ class TestGitToolErrorHandling:
     spec = _git_spec(config=git_config)
     ctx = _git_context(config=git_config)
 
-    # Mock asyncio.create_subprocess_exec to simulate timeout
-    proc = mocker.MagicMock()
-    proc.communicate = mocker.AsyncMock(side_effect=TimeoutError())
-    proc.wait = mocker.AsyncMock()
-    proc.kill = mocker.MagicMock()
-    mocker.patch.object(git_module.asyncio, "create_subprocess_exec", return_value=proc)
-    # Also mock asyncio.wait_for to propagate the TimeoutError
-    mocker.patch.object(git_module.asyncio, "wait_for", side_effect=TimeoutError())
+    # Mock the runner to simulate timeout
+    mocker.patch(
+      "yoker.builtin.git.run_command",
+      side_effect=CommandTimeout("Command timed out after 30 seconds: git"),
+    )
 
     result = await spec.execute(operation="status", path=str(repo), ctx=ctx)
 
@@ -2201,9 +2195,11 @@ class TestGitToolErrorHandling:
     spec = _git_spec(config=git_config)
     ctx = _git_context(config=git_config)
 
-    # Mock asyncio.create_subprocess_exec to raise FileNotFoundError
-    mock_create = mocker.patch.object(git_module.asyncio, "create_subprocess_exec")
-    mock_create.side_effect = FileNotFoundError()
+    # Mock the runner to raise CommandNotFound (git binary absent)
+    mocker.patch(
+      "yoker.builtin.git.run_command",
+      side_effect=CommandNotFound("Executable not found: git"),
+    )
 
     result = await spec.execute(operation="status", path=str(repo), ctx=ctx)
 
@@ -2541,8 +2537,8 @@ class TestGitToolSubprocessSecurity:
   async def test_no_shell_true_used(self, tmp_path: Path, mocker: MockerFixture) -> None:
     """
     Given: git tool executing a command
-    When: Checking asyncio.create_subprocess_exec call
-    Then: shell=True is NOT used
+    When: Checking the runner call
+    Then: Executed argv-style via the runner (never a shell string)
     """
     repo = tmp_path / "test_repo"
     repo.mkdir()
@@ -2552,21 +2548,22 @@ class TestGitToolSubprocessSecurity:
     spec = _git_spec(config=git_config)
     ctx = _git_context(config=git_config)
 
-    mock_create = mocker.patch.object(git_module.asyncio, "create_subprocess_exec")
-    mock_create.return_value.returncode = 0
-    mock_create.return_value.communicate = mocker.AsyncMock(return_value=(b"On branch main", b""))
+    run = mocker.patch(
+      "yoker.builtin.git.run_command",
+      new=mocker.AsyncMock(return_value=(0, "On branch main", "")),
+    )
 
     await spec.execute(operation="status", path=str(repo), ctx=ctx)
 
-    # asyncio.create_subprocess_exec has no shell parameter (inherently no-shell).
-    call_kwargs = mock_create.call_args.kwargs
-    assert "shell" not in call_kwargs
+    # The runner takes a single argv list — a shell string would not be a list.
+    argv = run.call_args.args[0]
+    assert isinstance(argv, list)
 
   @pytest.mark.asyncio
   async def test_command_as_list_not_string(self, tmp_path: Path, mocker: MockerFixture) -> None:
     """
     Given: git tool building a command
-    When: Passing to asyncio.create_subprocess_exec
+    When: Passing to the shared runner
     Then: Command is a list of strings, not a single string
     """
     repo = tmp_path / "test_repo"
@@ -2577,16 +2574,16 @@ class TestGitToolSubprocessSecurity:
     spec = _git_spec(config=git_config)
     ctx = _git_context(config=git_config)
 
-    mock_create = mocker.patch.object(git_module.asyncio, "create_subprocess_exec")
-    mock_create.return_value.returncode = 0
-    mock_create.return_value.communicate = mocker.AsyncMock(return_value=(b"On branch main", b""))
+    run = mocker.patch(
+      "yoker.builtin.git.run_command",
+      new=mocker.AsyncMock(return_value=(0, "On branch main", "")),
+    )
 
     await spec.execute(operation="status", path=str(repo), ctx=ctx)
 
-    # Verify first argument (command) is passed as individual string args
-    call_args = mock_create.call_args.args
-    assert all(isinstance(item, str) for item in call_args)
-    assert call_args[0] == "git"
+    argv = run.call_args.args[0]
+    assert all(isinstance(item, str) for item in argv)
+    assert argv[0] == "git"
 
 
 class TestGitToolIntegration:

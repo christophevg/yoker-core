@@ -38,9 +38,7 @@ not filter the inherited env. Operators should load sensitive API keys from
 a secrets store (not plain env vars) when running untrusted agents.
 """
 
-import asyncio
 import os
-import signal
 import sys
 from pathlib import Path
 from typing import Annotated, Any
@@ -49,6 +47,7 @@ from structlog import get_logger
 
 from yoker.config import MAKE_TARGET_RE, MakeToolConfig
 from yoker.tools.annotations import Text, WritePath
+from yoker.tools.command_runner import CommandNotFound, CommandTimeout, run_command
 from yoker.tools.context import ToolContext
 from yoker.tools.guardrails.env import validate_env_vars
 from yoker.tools.schema import ToolResult
@@ -187,55 +186,33 @@ async def make(
 
   logger.info("make_executing", target=target, cwd=str(resolved_cwd), env_keys=list(validated_env))
 
-  # --- Subprocess execution (async so the event loop stays responsive) ---
+  # --- Execution via the shared command runner ---
+  # R4 semantics live in the runner: the child is spawned with
+  # start_new_session=True (its own process group) and on timeout the whole
+  # group is killed with a grace window that preserves partial output.
   env = {**os.environ, **validated_env}
   try:
-    proc = await asyncio.create_subprocess_exec(
-      "make",
-      target,
-      cwd=str(resolved_cwd),
+    exit_code, stdout_out, stderr_out = await run_command(
+      ["make", target],
+      cwd=resolved_cwd,
       env=env,
-      stdout=asyncio.subprocess.PIPE,
-      stderr=asyncio.subprocess.PIPE,
-      start_new_session=True,  # R4: child leads its own process group
+      timeout_seconds=effective_timeout_seconds,
     )
-  except FileNotFoundError:
+  except CommandNotFound:
     logger.error("make_not_found", target=target)
     return ToolResult(success=False, error="make is not installed or not found in PATH")
-  except NotADirectoryError:
-    return ToolResult(success=False, error=f"Working directory is not a directory: {cwd}")
-
-  stdout = ""
-  stderr = ""
-  try:
-    stdout_b, stderr_b = await asyncio.wait_for(
-      proc.communicate(), timeout=effective_timeout_seconds
-    )
-    stdout = stdout_b.decode("utf-8", errors="replace") if stdout_b else ""
-    stderr = stderr_b.decode("utf-8", errors="replace") if stderr_b else ""
-  except TimeoutError:
-    # R4: kill the whole process group (start_new_session created one).
-    _kill_process_group(proc.pid)
-    # Reap to avoid zombie; collect any partial output the child produced.
-    try:
-      stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=5)
-      stdout = stdout_b.decode("utf-8", errors="replace") if stdout_b else ""
-      stderr = stderr_b.decode("utf-8", errors="replace") if stderr_b else ""
-    except TimeoutError:
-      pass
+  except CommandTimeout:
     logger.warning("make_timeout", target=target, timeout_ms=effective_timeout_ms)
     return ToolResult(
       success=False,
       error=f"make target '{target}' exceeded timeout ({effective_timeout_ms} ms)",
     )
+  except NotADirectoryError:
+    return ToolResult(success=False, error=f"Working directory is not a directory: {cwd}")
 
   # Output size limit is enforced centrally in _execute_tool AFTER post_filter
   # is applied. The make tool returns full stdout/stderr so that post_filter
   # can grep through the complete output (failures are typically at the end).
-  exit_code = proc.returncode
-
-  stdout_out = stdout or ""
-  stderr_out = stderr or ""
 
   # T4/T6 (agent feedback): lead the dict with the outcome so exit-0 is
   # never framed as an error (make prints bookkeeping to stderr), and so
@@ -338,14 +315,6 @@ make.__yoker_description__ = (  # type: ignore[attr-defined]
   "error field carries stdout+stderr (errors usually print to stdout); use "
   "post_filter to narrow large output."
 )
-
-
-def _kill_process_group(pid: int) -> None:
-  """Kill the process group led by ``pid`` (R4). Best-effort; logs on failure."""
-  try:
-    os.killpg(pid, signal.SIGKILL)
-  except (ProcessLookupError, PermissionError, OSError) as exc:
-    logger.warning("make_killpg_failed", pid=pid, error=str(exc))
 
 
 __all__ = ["make"]

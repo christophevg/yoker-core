@@ -5,13 +5,13 @@ Useful for alerting the user when the agent is waiting for input or has
 completed a long-running task.
 """
 
-import asyncio
 import platform
 from typing import Annotated
 
 from structlog import get_logger
 
 from yoker.tools.annotations import Text
+from yoker.tools.command_runner import CommandNotFound, run_command
 from yoker.tools.schema import ToolResult
 
 logger = get_logger(__name__)
@@ -102,23 +102,14 @@ async def notify(
   logger.info("notify_send", title=title, subtitle=subtitle, message=message)
 
   try:
-    proc = await asyncio.create_subprocess_exec(
-      "osascript",
-      "-e",
-      script,
-      stdout=asyncio.subprocess.PIPE,
-      stderr=asyncio.subprocess.PIPE,
+    # Timeout is adopted by design: osascript previously ran with no cap
+    # and could block forever; 10s covers AppleScript automation prompts.
+    returncode, stdout, stderr = await run_command(
+      ["osascript", "-e", script],
+      timeout_seconds=10.0,
+      kill_group=False,
     )
-    stdout, stderr = await proc.communicate()
-
-    if proc.returncode != 0:
-      error_msg = stderr.decode().strip() if stderr else "unknown error"
-      logger.warning("notify_osascript_failed", error=error_msg, returncode=proc.returncode)
-      return ToolResult(
-        success=False,
-        error=f"osascript failed: {error_msg}",
-      )
-  except FileNotFoundError:
+  except CommandNotFound:
     logger.warning("notify_osascript_not_found")
     return ToolResult(
       success=False,
@@ -127,6 +118,17 @@ async def notify(
   except Exception as e:
     logger.error("notify_error", error=str(e))
     return ToolResult(success=False, error=f"Failed to send notification: {e}")
+
+  if returncode != 0:
+    error_msg = stderr.strip() or "unknown error"
+    logger.warning("notify_osascript_failed", error=error_msg, returncode=returncode)
+    return ToolResult(
+      success=False,
+      error=f"osascript failed: {error_msg}",
+    )
+
+  if stdout.strip():
+    logger.info("notify_osascript_output", output=stdout.strip())
 
   logger.info("notify_sent", title=title, subtitle=subtitle, message=message)
   return ToolResult(

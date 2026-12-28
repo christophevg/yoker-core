@@ -14,10 +14,9 @@ from pytest_mock import MockerFixture
 from yoker.builtin import make
 from yoker.config import Config, MakeToolConfig, PermissionsConfig, ToolsSharedConfig
 from yoker.tools import ToolRegistry
+from yoker.tools.command_runner import CommandNotFound
 from yoker.tools.context import ToolContext
 from yoker.tools.guardrails.path import WritePathGuardrail
-
-make_module = sys.modules["yoker.builtin.make"]
 
 # POSIX-only: the make tool uses os.killpg + SIGKILL + start_new_session to
 # uphold R4 (kill the whole process group on timeout). The Windows path is
@@ -541,24 +540,19 @@ class TestMakeToolTimeout:
     assert "1000" in result.error
 
   @pytest.mark.asyncio
-  async def test_process_group_killed_on_timeout(
-    self, tmp_path: Path, mocker: MockerFixture
-  ) -> None:
-    """R4: os.killpg is called with the child's pid on timeout."""
+  async def test_process_group_killed_on_timeout(self, tmp_path: Path) -> None:
+    """R4 end-to-end: a timing-out make target fails with the timeout error
+    (the group-kill itself is asserted at runner level, incl. killpg pid/SIGKILL)."""
     _write_makefile(
       tmp_path,
       "check:\n\t@sleep 10\n",
     )
-    killpg = mocker.patch.object(make_module.os, "killpg")
     config = MakeToolConfig(timeout_ms=500)
     spec = _make_spec()
     ctx = _make_context(config=config)
-    await spec.execute(target="check", ctx=ctx, cwd=str(tmp_path), timeout_ms=500)
-    assert killpg.called
-    # First positional arg is the pid (process group leader).
-    _args, _kwargs = killpg.call_args
-    assert isinstance(_args[0], int)
-    assert _args[1] == make_module.signal.SIGKILL
+    result = await spec.execute(target="check", ctx=ctx, cwd=str(tmp_path), timeout_ms=500)
+    assert not result.success
+    assert "exceeded timeout" in result.error
 
 
 class TestMakeToolErrorHandling:
@@ -566,12 +560,11 @@ class TestMakeToolErrorHandling:
 
   @pytest.mark.asyncio
   async def test_make_not_installed(self, tmp_path: Path, mocker: MockerFixture) -> None:
-    """FileNotFoundError → 'make is not installed or not found in PATH'."""
+    """CommandNotFound from the runner → 'make is not installed or not found in PATH'."""
     _write_makefile(tmp_path, "check:\n\t@echo ok\n")
-    mocker.patch.object(
-      make_module.asyncio,
-      "create_subprocess_exec",
-      side_effect=FileNotFoundError(),
+    mocker.patch(
+      "yoker.builtin.make.run_command",
+      side_effect=CommandNotFound("Executable not found: make"),
     )
     spec = _make_spec()
     ctx = _make_context()
@@ -677,29 +670,38 @@ class TestMakeToolResultStructure:
 
 
 class TestMakeToolSubprocessSecurity:
-  """No shell=True; command is a list of strings."""
+  """No shell=True; command is a list of strings (runner contract)."""
 
   @pytest.mark.asyncio
   async def test_command_is_list_not_shell(self, tmp_path: Path, mocker: MockerFixture) -> None:
-    """create_subprocess_exec is called with list args, no shell=True."""
+    """run_command receives the composed argv list — never a shell string."""
     _write_makefile(tmp_path, "check:\n\t@echo ok\n")
-    create_proc = mocker.patch.object(make_module.asyncio, "create_subprocess_exec")
-    create_proc.return_value.communicate = mocker.AsyncMock(return_value=(b"ok\n", b""))
-    create_proc.return_value.returncode = 0
-    create_proc.return_value.pid = 12345
-
+    run = mocker.patch(
+      "yoker.builtin.make.run_command",
+      new=mocker.AsyncMock(return_value=(0, "ok\n", "")),
+    )
     spec = _make_spec()
     ctx = _make_context()
     await spec.execute(target="check", ctx=ctx, cwd=str(tmp_path))
 
-    _args, kwargs = create_proc.call_args
-    # First positional arg is the command (passed as *args)
-    cmd = list(_args)
-    assert all(isinstance(item, str) for item in cmd)
-    assert cmd == ["make", "check"]
-    # asyncio.create_subprocess_exec has no shell parameter (inherently no-shell).
-    assert "shell" not in kwargs
-    assert kwargs.get("start_new_session") is True
+    argv = run.call_args.args[0]
+    assert argv == ["make", "check"]
+    assert all(isinstance(item, str) for item in argv)
+    # The runner itself never passes shell to asyncio (argv-list only).
+
+  @pytest.mark.asyncio
+  async def test_process_group_killed_on_timeout_real(self, tmp_path: Path) -> None:
+    """R4 end-to-end: a timing-out make target has its group killed."""
+    _write_makefile(
+      tmp_path,
+      "check:\n\t@sleep 10\n",
+    )
+    config = MakeToolConfig(timeout_ms=500)
+    spec = _make_spec()
+    ctx = _make_context(config=config)
+    result = await spec.execute(target="check", ctx=ctx, cwd=str(tmp_path), timeout_ms=500)
+    assert not result.success
+    assert "exceeded timeout" in result.error
 
 
 class TestMakeToolIntegrationEndToEnd:

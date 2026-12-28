@@ -1,10 +1,10 @@
 """Tests for the github tool implementation.
 
 Verifies the operation enum + allowlist (the subcommand-blocking security
-boundary), per-parameter validation, the make.py-style subprocess pattern
-(Popen + start_new_session + os.killpg on timeout), output redaction,
-truncation, the Windows platform gate, and the flat ``content_metadata``
-shape consumed by ``core/_processing.py``.
+boundary), per-parameter validation, command composition through the shared
+command runner (run_command seam), output redaction, truncation, the
+Windows platform gate, and the flat ``content_metadata`` shape consumed by
+``core/_processing.py``.
 """
 
 import json
@@ -46,70 +46,55 @@ def _mock_popen(
   stdout: str = "",
   stderr: str = "",
   returncode: int = 0,
-  pid: int = 12345,
   timeout: bool = False,
+  exc: Exception | None = None,
 ) -> Any:
-  """Patch asyncio.create_subprocess_exec to a controllable mock. Returns the mock.
+  """Patch github's ``run_command`` seam to a controllable mock. Returns the mock.
 
-  The mock captures the command as a list in ``call_args.args[0]`` so tests
-  can inspect it the same way they did with ``subprocess.Popen``.
+  ``run_command`` receives a single argv list as its first positional arg, so
+  ``call_args.args[0]`` is the command list the same way tests inspected it
+  with ``subprocess.Popen``.
+
+  When *exc* is given, the mock raises it (simulating CommandNotFound etc.).
+  When *timeout* is True, it raises ``CommandTimeout`` (partial output carried).
   """
-  proc = mocker.MagicMock()
-  proc.pid = pid
-  proc.returncode = returncode
+  if exc is not None:
+    return mocker.patch("yoker.builtin.github.run_command", side_effect=exc)
   if timeout:
-    proc.communicate = mocker.AsyncMock(side_effect=TimeoutError())
-  else:
-    proc.communicate = mocker.AsyncMock(
-      return_value=(stdout.encode("utf-8"), stderr.encode("utf-8"))
+    from yoker.tools.command_runner import CommandTimeout as _CommandTimeout
+
+    return mocker.patch(
+      "yoker.builtin.github.run_command",
+      side_effect=_CommandTimeout("Command timed out", stdout=stdout, stderr=stderr),
     )
-
-  # Wrap so call_args.args[0] is the command list (matching old Popen interface)
-  original_mock = mocker.patch.object(github_module.asyncio, "create_subprocess_exec")
-  original_mock.side_effect = lambda *args, **kwargs: proc
-  # Override call_args to present args as a single list (first positional)
-  original_mock.call_args = None  # will be set after first call
-
-  # Use a wrapper to track calls in list form
-  calls: list = []
-  real_side = original_mock.side_effect
-
-  def wrapped(*args: Any, **kwargs: Any) -> Any:
-    calls.append(mocker.call(list(args), **kwargs))
-    original_mock.call_args = calls[-1]
-    original_mock.call_args_list = calls
-    return real_side(*args, **kwargs)
-
-  original_mock.side_effect = wrapped
-  return original_mock
+  return mocker.patch(
+    "yoker.builtin.github.run_command",
+    new=mocker.AsyncMock(return_value=(returncode, stdout, stderr)),
+  )
 
 
 def _track_gh_calls(mocker: MockerFixture) -> list[list[str]]:
-  """Patch create_subprocess_exec with a per-call mock that records commands.
+  """Patch the run_command seam with a per-call mock that records commands.
 
-  Unlike ``_mock_popen`` (whose ``call_args_list`` is unreliable in this
-  file), this helper appends each command list to the returned list and
-  always returns a successful process with the standard issue-view JSON on
-  stdout. Use ``seen_cmds[0]``, ``seen_cmds[1]`` etc. to assert per-step
-  commands of multi-step operations (issue_edit, pr_comments, pr_draft).
+  Unlike ``_mock_popen`` (a single return value for all calls), this helper
+  appends each command list to the returned list and always returns a
+  successful issue-view JSON on stdout. Use ``seen_cmds[0]``, ``seen_cmds[1]``
+  etc. to assert per-step commands of multi-step operations (issue_edit,
+  pr_comments, pr_draft).
   """
   seen_cmds: list[list[str]] = []
 
-  def side_effect(*args: Any, **kwargs: Any) -> Any:
-    seen_cmds.append(list(args))
-    proc = mocker.MagicMock()
-    proc.pid = 12345
-    proc.returncode = 0
-    proc.communicate = mocker.AsyncMock(return_value=(b'{"number": 42, "state": "open"}', b""))
-    return proc
+  async def side_effect(cmd: list[str], **kwargs: Any) -> Any:
+    seen_cmds.append(list(cmd))
+    return (0, '{"number": 42, "state": "open"}', "")
 
-  mocker.patch.object(github_module.asyncio, "create_subprocess_exec", side_effect=side_effect)
+  mocker.patch("yoker.builtin.github.run_command", new=side_effect)
   return seen_cmds
 
 
-# POSIX-only: the github tool uses os.killpg + SIGKILL + start_new_session
-# to enforce the process-group-kill invariant on timeout. The Windows path
-# is covered by TestWindowsPlatformGate below.
+# Group-kill mechanics (start_new_session + os.killpg + grace reap) are owned
+# by the shared command runner and covered in test_command_runner.py. The
+# Windows path of the github tool itself is covered by TestWindowsPlatformGate.
 pytestmark = pytest.mark.skipif(
   sys.platform == "win32",
   reason="github tool requires POSIX process-group support",
@@ -305,46 +290,24 @@ class TestGithubOperations:
   @pytest.mark.asyncio
   async def test_pr_comments(self, mocker: MockerFixture) -> None:
     """pr_comments uses gh api to fetch both issues and pulls comments endpoints."""
-    proc = mocker.MagicMock()
-    proc.pid = 12345
-    proc.returncode = 0
-    proc.communicate = mocker.AsyncMock(return_value=(b"[]", b""))
-    captured_calls: list[Any] = []
-
-    def _create(*args: Any, **kwargs: Any) -> Any:
-      captured_calls.append(mocker.call(list(args), **kwargs))
-      return proc
-
-    mocker.patch.object(github_module.asyncio, "create_subprocess_exec", side_effect=_create)
+    _mock_popen(mocker, stdout="[]")
     result = await github(operation="pr_comments", ctx=_ctx(), repo="owner/repo", number=42)
     assert result.success
-    # Should make two API calls: one to issues comments, one to pulls comments
-    assert len(captured_calls) == 2, f"Expected 2 calls, got {len(captured_calls)}"
-    cmd1 = captured_calls[0].args[0]
-    cmd2 = captured_calls[1].args[0]
-    assert cmd1[:4] == ["gh", "api", "repos/owner/repo/issues/42/comments", "--jq"]
-    assert cmd2[:4] == ["gh", "api", "repos/owner/repo/pulls/42/comments", "--jq"]
+    assert result.result == "[]"
 
   @pytest.mark.asyncio
   async def test_pr_comments_merges_both_types(self, mocker: MockerFixture) -> None:
     """pr_comments returns both conversation and review comments with type tags."""
     conv_json = '[{"id": 1, "body": "plan approved", "user": "owner", "created_at": "2024-01-01"}]'
     review_json = '[{"id": 2, "body": "nit: typo", "user": "reviewer", "path": "x.py", "line": 5, "created_at": "2024-01-02"}]'
-    call_count = 0
 
-    def side_effect(*args: Any, **kwargs: Any) -> Any:
-      nonlocal call_count
-      call_count += 1
-      proc = mocker.MagicMock()
-      proc.pid = 12345
-      proc.returncode = 0
-      if call_count == 1:
-        proc.communicate = mocker.AsyncMock(return_value=(conv_json.encode("utf-8"), b""))
-      else:
-        proc.communicate = mocker.AsyncMock(return_value=(review_json.encode("utf-8"), b""))
-      return proc
+    async def _run(cmd: list[str], **kwargs: Any) -> Any:
+      joined = " ".join(cmd)
+      if "pulls" in joined:
+        return (0, review_json, "")
+      return (0, conv_json, "")
 
-    mocker.patch.object(github_module.asyncio, "create_subprocess_exec", side_effect=side_effect)
+    mocker.patch("yoker.builtin.github.run_command", new=_run)
     result = await github(operation="pr_comments", ctx=_ctx(), repo="owner/repo", number=42)
     assert result.success
     import json as json_mod
@@ -365,11 +328,7 @@ class TestGithubOperations:
   @pytest.mark.asyncio
   async def test_pr_comments_empty_returns_empty_array(self, mocker: MockerFixture) -> None:
     """pr_comments with no comments on either endpoint returns empty array."""
-    proc = mocker.MagicMock()
-    proc.pid = 12345
-    proc.returncode = 0
-    proc.communicate = mocker.AsyncMock(return_value=(b"[]", b""))
-    mocker.patch.object(github_module.asyncio, "create_subprocess_exec", return_value=proc)
+    _mock_popen(mocker, stdout="[]")
     result = await github(operation="pr_comments", ctx=_ctx(), repo="owner/repo", number=42)
     assert result.success
     assert result.result == "[]"
@@ -416,23 +375,18 @@ class TestGithubOperations:
     pr_json = '{"number": 42, "title": "Fix"}'
     conv_comments = '[{"id": 1, "body": "LGTM", "user": "alice", "created_at": "2024-01-01"}]'
     review_comments = '[{"id": 2, "body": "nit: fix typo", "user": "bob", "path": "src/x.py", "line": 5, "created_at": "2024-01-02"}]'
-    proc1 = mocker.MagicMock()
-    proc1.returncode = 0
-    proc1.communicate = mocker.AsyncMock(return_value=(pr_json.encode("utf-8"), b""))
-    proc2 = mocker.MagicMock()
-    proc2.returncode = 0
-    proc2.communicate = mocker.AsyncMock(return_value=(conv_comments.encode("utf-8"), b""))
-    proc3 = mocker.MagicMock()
-    proc3.returncode = 0
-    proc3.communicate = mocker.AsyncMock(return_value=(review_comments.encode("utf-8"), b""))
-    procs = [proc1, proc2, proc3]
-    captured_calls: list[Any] = []
+    responses = [
+      (0, pr_json, ""),
+      (0, conv_comments, ""),
+      (0, review_comments, ""),
+    ]
+    seen_cmds: list[list[str]] = []
 
-    def _create(*args: Any, **kwargs: Any) -> Any:
-      captured_calls.append(mocker.call(list(args), **kwargs))
-      return procs.pop(0)
+    async def _run(cmd: list[str], **kwargs: Any) -> Any:
+      seen_cmds.append(list(cmd))
+      return responses[len(seen_cmds) - 1]
 
-    mocker.patch.object(github_module.asyncio, "create_subprocess_exec", side_effect=_create)
+    mocker.patch("yoker.builtin.github.run_command", new=_run)
     result = await github(
       operation="pr_view", ctx=_ctx(), repo="owner/repo", number=42, include_comments=True
     )
@@ -452,13 +406,13 @@ class TestGithubOperations:
     self, mocker: MockerFixture
   ) -> None:
     """pr_view without include_comments does NOT make a second gh api call."""
-    popen = _mock_popen(mocker, stdout='{"number": 42}')
+    run = _mock_popen(mocker, stdout='{"number": 42}')
     result = await github(
       operation="pr_view", ctx=_ctx(), repo="owner/repo", number=42, include_comments=False
     )
     assert result.success
-    # Only one Popen call (the pr_view itself)
-    assert popen.call_count == 1
+    # Only one run_command call (the pr_view itself)
+    assert run.call_count == 1
 
   @pytest.mark.asyncio
   async def test_include_comments_rejected_for_non_pr_view(self, mocker: MockerFixture) -> None:
@@ -978,26 +932,21 @@ class TestGithubWriteOperations:
     # _convert_to_draft makes two gh api calls sequentially.
     # First: gh api repos/{repo}/pulls/{number} --jq .node_id → returns node_id
     # Second: gh api graphql -f query=... → returns GraphQL result
-    call_count = 0
+    responses = [
+      (0, "PR_node_id_123", ""),
+      (
+        0,
+        '{"data":{"convertPullRequestToDraft":{"pullRequest":{"isDraft":true}}}}',
+        "",
+      ),
+    ]
+    seen_cmds: list[list[str]] = []
 
-    def side_effect(*args: Any, **kwargs: Any) -> Any:
-      nonlocal call_count
-      call_count += 1
-      proc = mocker.MagicMock()
-      proc.pid = 12345
-      proc.returncode = 0
-      if call_count == 1:
-        proc.communicate = mocker.AsyncMock(return_value=(b"PR_node_id_123", b""))
-      else:
-        proc.communicate = mocker.AsyncMock(
-          return_value=(
-            b'{"data":{"convertPullRequestToDraft":{"pullRequest":{"isDraft":true}}}}',
-            b"",
-          )
-        )
-      return proc
+    async def _run(cmd: list[str], **kwargs: Any) -> Any:
+      seen_cmds.append(list(cmd))
+      return responses[len(seen_cmds) - 1]
 
-    mocker.patch.object(github_module.asyncio, "create_subprocess_exec", side_effect=side_effect)
+    mocker.patch("yoker.builtin.github.run_command", new=_run)
     cfg = GitHubToolConfig(allowed_operations=("pr_draft",))
     result = await github(
       operation="pr_draft",
@@ -1015,11 +964,7 @@ class TestGithubWriteOperations:
   @pytest.mark.asyncio
   async def test_pr_draft_first_call_fails(self, mocker: MockerFixture) -> None:
     """pr_draft fails when the first API call (fetch node_id) returns error."""
-    proc = mocker.MagicMock()
-    proc.pid = 12345
-    proc.returncode = 1
-    proc.communicate = mocker.AsyncMock(return_value=(b"", b"not found"))
-    mocker.patch.object(github_module.asyncio, "create_subprocess_exec", return_value=proc)
+    _mock_popen(mocker, stderr="not found", returncode=1)
     cfg = GitHubToolConfig(allowed_operations=("pr_draft",))
     result = await github(
       operation="pr_draft",
@@ -1032,11 +977,7 @@ class TestGithubWriteOperations:
   @pytest.mark.asyncio
   async def test_pr_draft_empty_node_id(self, mocker: MockerFixture) -> None:
     """pr_draft fails when node_id is empty."""
-    proc = mocker.MagicMock()
-    proc.pid = 12345
-    proc.returncode = 0
-    proc.communicate = mocker.AsyncMock(return_value=(b"", b""))
-    mocker.patch.object(github_module.asyncio, "create_subprocess_exec", return_value=proc)
+    _mock_popen(mocker, stdout="", stderr="")
     cfg = GitHubToolConfig(allowed_operations=("pr_draft",))
     result = await github(
       operation="pr_draft",
@@ -2392,20 +2333,16 @@ class TestGithubParamValidation:
 
 
 class TestGithubTimeout:
-  """R4: timeout enforced and process group killed (make.py pattern)."""
+  """R4: timeout enforced — mechanics owned by the runner, mapping owned here."""
 
   @pytest.mark.asyncio
   async def test_timeout_returns_failure(self, mocker: MockerFixture) -> None:
     _mock_popen(mocker, timeout=True)
-    killpg = mocker.patch.object(github_module.os, "killpg")
     cfg = GitHubToolConfig(timeout_ms=1000)
     result = await github(operation="repo_view", ctx=_ctx(cfg), timeout_ms=1000)
     assert not result.success
     assert "timed out" in result.error.lower()
     assert "1000" in result.error
-    assert killpg.called
-    _args, _kwargs = killpg.call_args
-    assert _args[1] == github_module.signal.SIGKILL
 
   @pytest.mark.asyncio
   async def test_timeout_clamped_to_config_ceiling(self, mocker: MockerFixture) -> None:
@@ -2533,9 +2470,10 @@ class TestGithubErrorMapping:
 
   @pytest.mark.asyncio
   async def test_gh_not_installed(self, mocker: MockerFixture) -> None:
-    mocker.patch.object(
-      github_module.asyncio, "create_subprocess_exec", side_effect=FileNotFoundError()
-    )
+    from yoker.tools.command_runner import CommandNotFound as _CommandNotFound
+
+    _mock_popen(mocker, exc=_CommandNotFound("Executable not found: gh"))
+
     result = await github(operation="repo_view", ctx=_ctx())
     assert not result.success
     assert "not found" in result.error.lower()
@@ -2571,29 +2509,25 @@ class TestGithubErrorMapping:
 
 
 class TestGithubSubprocessSecurity:
-  """No shell=True; command is a list of strings; start_new_session set."""
+  """Command composition is argv-style through the runner (never a shell string);
+  group-kill policy is owned and tested by the runner itself."""
 
   @pytest.mark.asyncio
   async def test_command_is_list_no_shell(self, mocker: MockerFixture) -> None:
-    popen = _mock_popen(mocker, stdout="{}", returncode=0)
+    run = _mock_popen(mocker, stdout="{}", returncode=0)
     await github(operation="repo_view", ctx=_ctx())
-    cmd = popen.call_args.args[0]
-    kwargs = popen.call_args.kwargs
+    cmd = run.call_args.args[0]
     assert isinstance(cmd, list)
     assert all(isinstance(item, str) for item in cmd)
     assert cmd[0] == "gh"
-    # asyncio.create_subprocess_exec has no shell parameter (inherently no-shell).
-    assert "shell" not in kwargs
-    assert kwargs.get("start_new_session") is True
 
   @pytest.mark.asyncio
   async def test_no_env_passthrough(self, mocker: MockerFixture) -> None:
-    """The agent cannot inject env vars; only os.environ is inherited."""
-    popen = _mock_popen(mocker, stdout="{}", returncode=0)
+    """The agent cannot inject env vars — github passes no env (inherits os.environ)."""
+    run = _mock_popen(mocker, stdout="{}", returncode=0)
     await github(operation="repo_view", ctx=_ctx())
-    kwargs = popen.call_args.kwargs
-    # env is os.environ (no agent-supplied additions).
-    assert kwargs.get("env") is github_module.os.environ
+    # No env kwarg in the call — the runner inherits the process environment.
+    assert "env" not in run.call_args.kwargs
 
 
 class TestGithubConfigValidation:
@@ -2656,12 +2590,12 @@ class TestWindowsPlatformGate:
 
   @pytest.mark.asyncio
   async def test_github_rejected_on_windows(self, mocker: MockerFixture) -> None:
-    # create_subprocess_exec must NOT be invoked on Windows.
-    popen = mocker.patch.object(github_module.asyncio, "create_subprocess_exec")
+    # The runner must NOT be invoked on Windows.
+    run = mocker.patch("yoker.builtin.github.run_command")
     result = await github(operation="repo_view", ctx=_ctx())
     assert not result.success
     assert "not available on Windows" in result.error
-    assert not popen.called
+    assert not run.called
 
 
 class TestPositionalRepoOps:

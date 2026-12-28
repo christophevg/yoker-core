@@ -35,11 +35,8 @@ Security model
   ``os.environ`` is passed through unchanged so ``gh`` can find its config.
 """
 
-import asyncio
 import json
-import os
 import re
-import signal
 import sys
 from typing import Annotated, Any
 
@@ -47,6 +44,7 @@ from structlog import get_logger
 
 from yoker.config import GitHubToolConfig
 from yoker.tools.annotations import Text, tool
+from yoker.tools.command_runner import CommandNotFound, CommandTimeout, run_command
 from yoker.tools.context import ToolContext
 from yoker.tools.schema import ToolResult
 
@@ -1003,39 +1001,19 @@ async def github(
     limit=effective_limit,
   )
 
-  # --- Subprocess execution (async so the event loop stays responsive) ---
+  # --- Subprocess execution via the shared command runner ---
   try:
-    proc = await asyncio.create_subprocess_exec(
-      *cmd,
-      cwd=None,
-      env=os.environ,
-      stdout=asyncio.subprocess.PIPE,
-      stderr=asyncio.subprocess.PIPE,
-      start_new_session=True,
+    returncode, stdout, stderr = await run_command(
+      cmd,
+      timeout_seconds=effective_timeout_ms / 1000,
     )
-  except FileNotFoundError:
+  except CommandNotFound:
     logger.error("github_not_found", operation=operation)
     return ToolResult(
       success=False,
       error="GitHub CLI (gh) not found. Install it from https://cli.github.com/",
     )
-
-  stdout = ""
-  stderr = ""
-  try:
-    stdout_b, stderr_b = await asyncio.wait_for(
-      proc.communicate(), timeout=effective_timeout_ms / 1000
-    )
-    stdout = stdout_b.decode("utf-8", errors="replace") if stdout_b else ""
-    stderr = stderr_b.decode("utf-8", errors="replace") if stderr_b else ""
-  except TimeoutError:
-    _kill_process_group(proc.pid)
-    try:
-      stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=5)
-      stdout = stdout_b.decode("utf-8", errors="replace") if stdout_b else ""
-      stderr = stderr_b.decode("utf-8", errors="replace") if stderr_b else ""
-    except TimeoutError:
-      pass
+  except CommandTimeout:
     logger.warning("github_timeout", operation=operation, timeout_ms=effective_timeout_ms)
     return ToolResult(
       success=False,
@@ -1059,7 +1037,6 @@ async def github(
   stdout_out = stdout
   stderr_out = stderr
 
-  returncode = proc.returncode
   if operation in _API_OPS:
     gh_subcommand = f"gh api {_OPERATION_DISPATCH[operation][0][1]}"
   elif operation in _WRITE_OPS:
@@ -1746,21 +1723,11 @@ async def _convert_to_draft(repo: str, number: int, timeout_ms: int) -> tuple[bo
   cmd = ["gh", "api", url, "--jq", ".node_id"]
 
   try:
-    proc = await asyncio.create_subprocess_exec(
-      *cmd,
-      cwd=None,
-      env=os.environ,
-      stdout=asyncio.subprocess.PIPE,
-      stderr=asyncio.subprocess.PIPE,
-      start_new_session=True,
-    )
-    stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_ms / 1000)
-    stdout = stdout_b.decode("utf-8", errors="replace") if stdout_b else ""
-    stderr = stderr_b.decode("utf-8", errors="replace") if stderr_b else ""
-  except (TimeoutError, FileNotFoundError, OSError) as exc:
+    _rc, stdout, stderr = await run_command(cmd, timeout_seconds=timeout_ms / 1000)
+  except (CommandNotFound, CommandTimeout, OSError) as exc:
     return False, f"Failed to fetch PR node_id: {exc}"
 
-  if proc.returncode != 0:
+  if _rc != 0:
     return False, _map_error(stderr, "pr_draft", repo, number, "")
 
   node_id = stdout.strip()
@@ -1775,21 +1742,11 @@ async def _convert_to_draft(repo: str, number: int, timeout_ms: int) -> tuple[bo
   cmd = ["gh", "api", "graphql", "-f", f"query={mutation}"]
 
   try:
-    proc = await asyncio.create_subprocess_exec(
-      *cmd,
-      cwd=None,
-      env=os.environ,
-      stdout=asyncio.subprocess.PIPE,
-      stderr=asyncio.subprocess.PIPE,
-      start_new_session=True,
-    )
-    stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_ms / 1000)
-    stdout = stdout_b.decode("utf-8", errors="replace") if stdout_b else ""
-    stderr = stderr_b.decode("utf-8", errors="replace") if stderr_b else ""
-  except (TimeoutError, FileNotFoundError, OSError) as exc:
+    _rc, stdout, stderr = await run_command(cmd, timeout_seconds=timeout_ms / 1000)
+  except (CommandNotFound, CommandTimeout, OSError) as exc:
     return False, f"GraphQL mutation failed: {exc}"
 
-  if proc.returncode != 0:
+  if _rc != 0:
     return False, _map_error(stderr, "pr_draft", repo, number, "")
 
   return True, json.dumps({"draft": True, "number": number})
@@ -1798,23 +1755,13 @@ async def _convert_to_draft(repo: str, number: int, timeout_ms: int) -> tuple[bo
 async def _run_gh(cmd: list[str], timeout_ms: int) -> tuple[int, str, str]:
   """Run a single gh command. Returns ``(returncode, stdout, stderr)``."""
   try:
-    proc = await asyncio.create_subprocess_exec(
-      *cmd,
-      cwd=None,
-      env=os.environ,
-      stdout=asyncio.subprocess.PIPE,
-      stderr=asyncio.subprocess.PIPE,
-      start_new_session=True,
-    )
-    stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_ms / 1000)
-  except (TimeoutError, FileNotFoundError, OSError) as exc:
+    returncode, stdout, stderr = await run_command(cmd, timeout_seconds=timeout_ms / 1000)
+  except (CommandNotFound, CommandTimeout, OSError) as exc:
     return 1, "", f"Failed to run gh: {exc}"
-  stdout = stdout_b.decode("utf-8", errors="replace") if stdout_b else ""
-  stderr = stderr_b.decode("utf-8", errors="replace") if stderr_b else ""
   # Redact credential patterns before the output reaches any error message.
   stdout, _ = _redact(stdout)
   stderr, _ = _redact(stderr)
-  return proc.returncode or 0, stdout, stderr
+  return returncode, stdout, stderr
 
 
 async def _edit_issue(
@@ -1898,20 +1845,11 @@ async def _fetch_api_comments(url: str, jq: str, timeout_ms: int) -> list[dict[s
   """Fetch comments from a single gh api endpoint. Returns empty list on failure."""
   cmd = ["gh", "api", url, "--jq", jq]
   try:
-    proc = await asyncio.create_subprocess_exec(
-      *cmd,
-      cwd=None,
-      env=os.environ,
-      stdout=asyncio.subprocess.PIPE,
-      stderr=asyncio.subprocess.PIPE,
-      start_new_session=True,
-    )
-    stdout_b, _stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_ms / 1000)
-    stdout = stdout_b.decode("utf-8", errors="replace") if stdout_b else ""
-  except (TimeoutError, FileNotFoundError, OSError):
+    returncode, stdout, _stderr = await run_command(cmd, timeout_seconds=timeout_ms / 1000)
+  except (CommandNotFound, CommandTimeout, OSError):
     return []
 
-  if proc.returncode != 0:
+  if returncode != 0:
     return []
 
   stdout, _ = _redact(stdout or "")
@@ -1987,14 +1925,6 @@ def _truncate(text: str, max_bytes: int) -> tuple[bool, str]:
     return False, text
   cut = encoded[:max_bytes].decode("utf-8", errors="ignore")
   return True, cut + _TRUNCATION_NOTICE
-
-
-def _kill_process_group(pid: int) -> None:
-  """Kill the process group led by ``pid``. Best-effort; logs on failure."""
-  try:
-    os.killpg(pid, signal.SIGKILL)
-  except (ProcessLookupError, PermissionError, OSError) as exc:
-    logger.warning("github_killpg_failed", pid=pid, error=str(exc))
 
 
 def _map_error(stderr: str, operation: str, repo: str, number: int | None, tag: str) -> str:

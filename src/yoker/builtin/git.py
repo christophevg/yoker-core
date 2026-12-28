@@ -25,9 +25,7 @@ to ``auto_permission`` in ``yoker.toml``:
     auto_permission = ["status", "log", "diff", "branch", "show", "commit"]
 """
 
-import asyncio
 import re
-import subprocess
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -35,6 +33,7 @@ from structlog import get_logger
 
 from yoker.config import GitToolConfig
 from yoker.tools.annotations import Text, WritePath
+from yoker.tools.command_runner import CommandNotFound, CommandTimeout, run_command
 from yoker.tools.context import ToolContext
 from yoker.tools.schema import ApprovalPrompt, ToolResult, ValidationResult
 
@@ -505,7 +504,7 @@ async def git(
   logger.info("git_executing", operation=operation, path=str(work_dir), cmd=cmd_str)
 
   try:
-    returncode, stdout, stderr = await _execute_command(cmd, work_dir)
+    returncode, stdout, stderr = await run_command(cmd, cwd=work_dir, timeout_seconds=30)
 
     if returncode == 0:
       sanitized_output = _sanitize_output(stdout)
@@ -552,10 +551,10 @@ async def git(
         error=f"[cmd: {cmd_str}]\n{sanitized_stderr.strip() or f'Git command failed with code {returncode}'}",
       )
 
-  except subprocess.TimeoutExpired:
+  except CommandTimeout:
     logger.warning("git_timeout", operation=operation, path=str(work_dir))
     return ToolResult(success=False, error="Git command timeout exceeded")
-  except FileNotFoundError:
+  except CommandNotFound:
     logger.error("git_not_found", operation=operation)
     return ToolResult(success=False, error="Git is not installed or not found in PATH")
   except Exception as e:
@@ -643,11 +642,15 @@ async def _check_approval(operation: str, ctx: ToolContext) -> tuple[bool, str |
 async def _staged_diff_preview() -> str:
   """Build a preview of staged changes for the approval prompt."""
   try:
-    _, stdout, _ = await _execute_command(["git", "diff", "--no-color", "--cached"], Path.cwd())
+    _, stdout, _ = await run_command(
+      ["git", "diff", "--no-color", "--cached"], cwd=Path.cwd(), timeout_seconds=30
+    )
     if stdout.strip():
       return stdout[:4000]
     # No staged changes — show working tree status instead.
-    _, stdout, _ = await _execute_command(["git", "status", "--short"], Path.cwd())
+    _, stdout, _ = await run_command(
+      ["git", "status", "--short"], cwd=Path.cwd(), timeout_seconds=30
+    )
     return f"(no staged changes)\n\nWorking tree:\n{stdout[:2000]}"
   except Exception:
     return "git commit"
@@ -656,8 +659,10 @@ async def _staged_diff_preview() -> str:
 async def _push_preview() -> str:
   """Build a preview of what would be pushed."""
   try:
-    _, stdout, _ = await _execute_command(
-      ["git", "log", "--no-color", "--oneline", "-5", "@{push}.."], Path.cwd()
+    _, stdout, _ = await run_command(
+      ["git", "log", "--no-color", "--oneline", "-5", "@{push}.."],
+      cwd=Path.cwd(),
+      timeout_seconds=30,
     )
     if stdout.strip():
       return f"Commits to be pushed:\n{stdout}"
@@ -665,8 +670,10 @@ async def _push_preview() -> str:
   except Exception:
     # @{push} may not be available (no upstream) — fall back to unpushed commits
     try:
-      _, stdout, _ = await _execute_command(
-        ["git", "log", "--no-color", "--oneline", "-5", "origin/HEAD.."], Path.cwd()
+      _, stdout, _ = await run_command(
+        ["git", "log", "--no-color", "--oneline", "-5", "origin/HEAD.."],
+        cwd=Path.cwd(),
+        timeout_seconds=30,
       )
       return f"Commits to be pushed:\n{stdout}" if stdout.strip() else "git push"
     except Exception:
@@ -676,7 +683,9 @@ async def _push_preview() -> str:
 async def _checkout_preview() -> str:
   """Build a preview of the working tree state for the approval prompt."""
   try:
-    _, stdout, _ = await _execute_command(["git", "status", "--short"], Path.cwd())
+    _, stdout, _ = await run_command(
+      ["git", "status", "--short"], cwd=Path.cwd(), timeout_seconds=30
+    )
     if stdout.strip():
       return f"Working tree (uncommitted changes may be carried over):\n{stdout[:2000]}"
     return "git checkout (clean working tree)"
@@ -687,9 +696,13 @@ async def _checkout_preview() -> str:
 async def _rebase_preview() -> str:
   """Build a preview showing current branch and upcoming rebase for approval."""
   try:
-    _, branch_stdout, _ = await _execute_command(["git", "branch", "--show-current"], Path.cwd())
+    _, branch_stdout, _ = await run_command(
+      ["git", "branch", "--show-current"], cwd=Path.cwd(), timeout_seconds=30
+    )
     branch = branch_stdout.strip() or "(detached HEAD)"
-    _, status_stdout, _ = await _execute_command(["git", "status", "--short"], Path.cwd())
+    _, status_stdout, _ = await run_command(
+      ["git", "status", "--short"], cwd=Path.cwd(), timeout_seconds=30
+    )
     if status_stdout.strip():
       return (
         f"Current branch: {branch}\n"
@@ -816,32 +829,6 @@ def _sanitize_arg(
       raise ValueError(f"Argument {key} starts with dash, potential flag injection")
 
   return str(value)
-
-
-async def _execute_command(
-  cmd: list[str],
-  cwd: Path,
-  timeout_seconds: int = 30,
-) -> tuple[int, str, str]:
-  """Execute a Git command via async subprocess."""
-  try:
-    proc = await asyncio.create_subprocess_exec(
-      *cmd,
-      cwd=str(cwd),
-      stdout=asyncio.subprocess.PIPE,
-      stderr=asyncio.subprocess.PIPE,
-    )
-  except FileNotFoundError:
-    raise
-  try:
-    stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_seconds)
-  except TimeoutError:
-    proc.kill()
-    await proc.wait()
-    raise subprocess.TimeoutExpired(cmd=cmd, timeout=timeout_seconds) from None
-  stdout = stdout_b.decode("utf-8", errors="replace") if stdout_b else ""
-  stderr = stderr_b.decode("utf-8", errors="replace") if stderr_b else ""
-  return proc.returncode or 0, stdout, stderr
 
 
 def _sanitize_output(output: str) -> str:
