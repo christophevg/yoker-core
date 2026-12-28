@@ -12,10 +12,10 @@ Provides:
 Architecture (dual backend):
   - OllamaBackend: Native Ollama SDK for full features (web tools, native stats)
   - LitellmBackend: Unified interface for OpenAI, Anthropic, and 100+ providers
+    (OPTIONAL dependency `litellm`; imported lazily — see factory)
 """
 
 from yoker.backends.factory import create_backend
-from yoker.backends.litellm import LitellmBackend
 from yoker.backends.ollama import OllamaBackend
 from yoker.backends.protocol import (
   ChatChunk,
@@ -39,7 +39,6 @@ __all__ = [
   "UsageStats",
   "create_backend",
   "OllamaBackend",
-  "LitellmBackend",
   "validate_base_url_trust",
   "is_custom_base_url",
   "TrustBoundaryError",

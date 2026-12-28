@@ -3345,7 +3345,6 @@ dependencies = [
     { name = "clevis", extra = ["tomlev"] },
     { name = "dacite" },
     { name = "httpx" },
-    { name = "litellm" },
     { name = "ollama" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
@@ -3360,6 +3359,9 @@ docs = [
     { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.12.*'" },
     { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
     { name = "sphinx-rtd-theme" },
+]
+litellm = [
+    { name = "litellm" },
 ]
 magic = [
     { name = "python-magic", marker = "sys_platform != 'win32'" },
@@ -3388,7 +3390,7 @@ requires-dist = [
     { name = "clevis", extras = ["tomlev"], specifier = ">=0.9.1" },
     { name = "dacite", specifier = ">=1.8.0" },
     { name = "httpx", specifier = ">=0.25.0" },
-    { name = "litellm", specifier = ">=1.90.0" },
+    { name = "litellm", marker = "extra == 'litellm'", specifier = ">=1.90.0" },
     { name = "myst-parser", marker = "extra == 'docs'", specifier = ">=2.0.0" },
     { name = "ollama", specifier = ">=0.6.0" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
@@ -3400,7 +3402,7 @@ requires-dist = [
     { name = "sphinx-rtd-theme", marker = "extra == 'docs'", specifier = ">=2.0.0" },
     { name = "structlog", specifier = ">=23.3.0" },
 ]
-provides-extras = ["docs", "magic"]
+provides-extras = ["docs", "magic", "litellm"]
 
 [package.metadata.requires-dev]
 dev = [

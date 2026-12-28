@@ -13,8 +13,34 @@ from datetime import datetime
 from typing import Any, TypedDict, cast
 
 import httpx
-import litellm
 from structlog import get_logger
+
+# litellm is an OPTIONAL dependency (extra `litellm`): only consumers
+# that actually route through the LitellmBackend pay for it. With
+# litellm absent the tuples below are empty, so the except-clauses
+# match nothing — impossible anyway, since without litellm no litellm
+# error can ever be raised.
+try:
+  import litellm
+
+  _LITELLM_RECOVERABLE: tuple[type[Exception], ...] = (
+    litellm.ServiceUnavailableError,  # 503 - service temporarily unavailable
+    litellm.RateLimitError,  # 429 - rate limit exceeded
+    litellm.APIConnectionError,  # connection issues
+    litellm.InternalServerError,  # 500 - internal server error
+  )
+  _LITELLM_FATAL: tuple[type[Exception], ...] = (
+    litellm.AuthenticationError,
+    litellm.PermissionDeniedError,
+    litellm.NotFoundError,
+  )
+except ImportError:
+  # litellm = None gates the extractor below; empty tuples make the
+  # except-clauses match nothing (no litellm → no litellm errors).
+  litellm = None  # type: ignore[assignment]
+  _LITELLM_RECOVERABLE = ()
+  _LITELLM_FATAL = ()
+
 
 from yoker.backends import ChatChunk, ChatChunkEvent
 from yoker.config import (
@@ -1159,7 +1185,7 @@ async def _chat_stream(agent: Any) -> AsyncIterator[ChatChunk]:
       context_management=context_management,
     ):
       yield chunk
-  except (
+  except (  # type: ignore[misc]
     # HTTP network errors (recoverable)
     httpx.RemoteProtocolError,
     httpx.ConnectError,
@@ -1167,21 +1193,17 @@ async def _chat_stream(agent: Any) -> AsyncIterator[ChatChunk]:
     httpx.WriteError,
     httpx.ConnectTimeout,
     httpx.ReadTimeout,
-    # LiteLLM transient errors (recoverable)
-    litellm.ServiceUnavailableError,  # 503 - service temporarily unavailable
-    litellm.RateLimitError,  # 429 - rate limit exceeded
-    litellm.APIConnectionError,  # connection issues
-    litellm.InternalServerError,  # 500 - internal server error
+    # LiteLLM transient errors (recoverable) — empty when litellm absent
+    *_LITELLM_RECOVERABLE,
   ) as e:
     logger.error("network_error", error_type=type(e).__name__, message=str(e))
     # Extract user-friendly message
     message = _extract_user_friendly_message(e)
     raise NetworkError(message, original_error=e, recoverable=True) from e
   except (
-    # LiteLLM authentication/permission errors (non-recoverable)
-    litellm.AuthenticationError,
-    litellm.PermissionDeniedError,
-    litellm.NotFoundError,
+    # LiteLLM authentication/permission errors (non-recoverable) —
+    # empty when litellm absent
+    *_LITELLM_FATAL,
   ) as e:
     logger.error("auth_error", error_type=type(e).__name__, message=str(e))
     message = _extract_user_friendly_message(e)
@@ -1221,7 +1243,7 @@ def _extract_user_friendly_message(error: Exception) -> str:
     return f"Network error: {error}"
 
   # Service Unavailable (503) - common with Vertex AI/Gemini during high demand
-  if isinstance(error, litellm.ServiceUnavailableError):
+  if litellm is not None and isinstance(error, litellm.ServiceUnavailableError):
     # Try to extract the actual message from the error
     error_str = str(error)
     # Vertex AI errors often contain JSON with message field
@@ -1232,29 +1254,29 @@ def _extract_user_friendly_message(error: Exception) -> str:
     return f"{error_type}: The service is temporarily unavailable. Please try again later."
 
   # Rate Limit (429)
-  if isinstance(error, litellm.RateLimitError):
+  if litellm is not None and isinstance(error, litellm.RateLimitError):
     return f"{error_type}: Rate limit exceeded. Please wait a moment and try again."
 
   # Connection errors
-  if isinstance(error, litellm.APIConnectionError):
+  if litellm is not None and isinstance(error, litellm.APIConnectionError):
     return f"{error_type}: Unable to connect to the model provider. Please check your network connection."
 
   # Internal Server Error (500)
-  if isinstance(error, litellm.InternalServerError):
+  if litellm is not None and isinstance(error, litellm.InternalServerError):
     return (
       f"{error_type}: The model provider encountered an internal error. Please try again later."
     )
 
   # Authentication errors
-  if isinstance(error, litellm.AuthenticationError):
+  if litellm is not None and isinstance(error, litellm.AuthenticationError):
     return f"{error_type}: Authentication failed. Please check your API key configuration."
 
   # Permission errors
-  if isinstance(error, litellm.PermissionDeniedError):
+  if litellm is not None and isinstance(error, litellm.PermissionDeniedError):
     return f"{error_type}: Permission denied. Please check your API key permissions."
 
   # Not found errors
-  if isinstance(error, litellm.NotFoundError):
+  if litellm is not None and isinstance(error, litellm.NotFoundError):
     return f"{error_type}: Model or resource not found. Please check your model configuration."
 
   # Default: use the error type and message

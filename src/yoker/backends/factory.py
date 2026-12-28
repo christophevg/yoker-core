@@ -15,10 +15,10 @@ Security:
 import os
 from typing import TYPE_CHECKING
 
-from yoker.backends.litellm import LitellmBackend
 from yoker.backends.ollama import OllamaBackend
 from yoker.backends.trust import validate_base_url_trust
 from yoker.config import Config
+from yoker.exceptions import ConfigurationError
 
 if TYPE_CHECKING:
   from yoker.backends.protocol import ModelBackend
@@ -63,6 +63,18 @@ def create_backend(config: Config, interactive: bool | None = None) -> "ModelBac
 
   if config.backend.provider == "ollama":
     return OllamaBackend(config)
+
+  # litellm is an OPTIONAL dependency (extra `litellm`): all non-Ollama
+  # providers route through it. Import lazily so `pip install yoker-core`
+  # (without extras) never pays litellm's import cost.
+  try:
+    from yoker.backends.litellm import LitellmBackend
+  except ImportError as exc:
+    raise ConfigurationError(
+      f"provider '{config.backend.provider}' is handled via litellm, "
+      "which is not installed.\n"
+      "install it with:  pip install 'yoker-core[litellm]'"
+    ) from exc
 
   return LitellmBackend(config)
 

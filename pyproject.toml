@@ -29,7 +29,6 @@ dependencies = [
   "clevis[tomlev]>=0.9.1",
   "dacite>=1.8.0",
   "httpx>=0.25.0",
-  "litellm>=1.90.0",
   "ollama>=0.6.0",
   "python-dotenv>=1.0.0",
   "rich>=14.0.0",
@@ -42,6 +41,11 @@ inspect = "yoker.commands.inspect"
 container = "yoker.commands.container"
 config = "yoker.commands.config_cmd"
 
+[project.entry-points."yoker.commands_summaries"]
+inspect = "_yoker_core_meta:INSPECT_SUMMARY"
+container = "_yoker_core_meta:CONTAINER_SUMMARY"
+config = "_yoker_core_meta:CONFIG_SUMMARY"
+
 [project.optional-dependencies]
 docs = [
   "sphinx>=7.0.0",
@@ -51,6 +55,11 @@ docs = [
 magic = [
   "python-magic>=0.4.27; sys_platform != 'win32'",
   "python-magic-bin>=0.4.14; sys_platform == 'win32'",
+]
+# litellm: all non-Ollama model providers (OpenAI, Anthropic, Gemini,
+# and 100+ others). Optional: Ollama-only installs skip the cost.
+litellm = [
+  "litellm>=1.90.0",
 ]
 
 [dependency-groups]
@@ -89,6 +98,12 @@ core-metadata-version = "2.4"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/yoker"]
+# The summaries constants live in a TOP-LEVEL module (sibling of the
+# `yoker` package) so `import _yoker_core_meta` from site-packages
+# never executes `yoker/__init__.py` (the framework init) — used by
+# `yoker help`, which must stay import-light.
+only-include = ["src/yoker", "src/_yoker_core_meta.py"]
+sources = ["src"]
 core-metadata-version = "2.4"
 
 [tool.pytest.ini_options]
@@ -155,6 +170,7 @@ env_list = ["py311", "py312", "py313", "py314"]
 description = "run tests with pytest"
 runner = "uv-venv-lock-runner"
 dependency_groups = ["dev"]
+extras = ["litellm"]  # tests cover the LitellmBackend directly
 commands = [
   ["pytest", "tests", "-v", "--cov=yoker", "--cov-report=term-missing"],
 ]

@@ -79,11 +79,16 @@ docs-view: docs ## Build and open documentation
 build: ## Build distribution packages
 	uv build
 
-verify-wheel: ## List contents of built wheels
+verify-wheel: ## List contents of built wheels + audit constants module
 	@for f in dist/*.whl; do \
 		echo "=== $$f ==="; \
 		unzip -l "$$f"; \
 	done
+	@if ! unzip -l dist/*.whl | grep -q '_yoker_core_meta.py'; then \
+		echo "ERROR: wheel is missing the top-level constants module _yoker_core_meta.py"; \
+		exit 1; \
+	fi; \
+	echo "OK: top-level constants module present"
 
 pre-publish: check-all ## Pre-publication checks (run before publishing, all Python versions)
 	@echo "Checking for relative image paths in README..."
