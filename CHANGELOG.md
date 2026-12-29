@@ -12,6 +12,17 @@
   re-pointed from the asyncio `create_subprocess_exec` seam to the
   runner seam; kill-policy mechanics are covered at runner level.
 
+- **`git status` accepts a single file path**: like diff/show/log, the
+  `path` parameter may now point at a file — the repo root is
+  auto-detected and the file is passed as a `-- <pathspec>` so status is
+  scoped to that file (works with `short`/`porcelain`). Directory
+  behavior is unchanged.
+- **Reusable `mock_run_command` test fixture** (`tests/test_tools/conftest.py`):
+  patches a tool module's `run_command` import and returns the mock for
+  argv assertions — validates the composed command instead of running the
+  real executable. Git tool file-scoping status tests use it; migrating
+  the remaining real-subprocess tool tests is future work.
+
 ### Changed
 - **`notify` gains its first execution timeout** (10s): `osascript`
   previously ran with no cap and could block the event loop forever.

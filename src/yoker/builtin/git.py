@@ -255,7 +255,7 @@ async def git(
   path: Annotated[
     str,
     WritePath(
-      "Filesystem path to the Git repository, or file for diff/show/log operations. NOT for branch names or revision ranges — use 'ref' in args for those."
+      "Filesystem path to the Git repository, or file for diff/show/log/status operations. NOT for branch names or revision ranges — use 'ref' in args for those."
     ),
   ] = ".",
   ctx: ToolContext = None,  # type: ignore[assignment]
@@ -264,7 +264,7 @@ async def git(
     Text(
       "Operation-specific arguments.\n"
       "\n"
-      "status: {short: bool, porcelain: bool}\n"
+      "status: {short: bool, porcelain: bool}  - To scope status to a single file, set the 'path' parameter to the file path.\n"
       "log: {oneline: bool, n: int (1-100), since: str, until: str, author: str, format: str, ref: str (git revision/branch/range, e.g. 'main..feature', 'HEAD~5')}\n"
       "  - To log a specific file, set the 'path' parameter to the file path, not an arg.\n"
       "diff: {cached: bool (staged changes), stat: bool (diffstat), name_only: bool, ref: str (git revision/branch/range, e.g. 'main..feature', 'v1.0')}\n"
@@ -291,7 +291,7 @@ async def git(
   push, checkout, rebase) require interactive approval unless explicitly
   added to ``auto_permission`` in config.
 
-  For diff, show, and log, to scope to a specific file, pass the file path as
+  For diff, show, log, and status, to scope to a specific file, pass the file path as
   the 'path' parameter (not as an arg). Example: git(operation='log',
   path='src/main.py') shows history for that file only.
 
@@ -347,7 +347,7 @@ async def git(
   work_dir: Path
 
   if resolved_path.is_file():
-    file_operations = {"diff", "show", "log"}
+    file_operations = {"diff", "show", "log", "status"}
     if operation in file_operations:
       repo_root = _find_git_root(resolved_path)
       if repo_root is None:

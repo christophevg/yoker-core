@@ -3280,3 +3280,132 @@ class TestGitTagOperation:
     # Should return just the branch name, not a multi-line list.
     assert result.result in ("main", "master")
     assert "\n" not in result.result
+
+
+class TestGitStatusOnFileArgv:
+  """Status scoped to a single file: validates the composed argv, not git.
+
+  Uses the ``mock_run_command`` fixture (tests/test_tools/conftest.py) to
+  capture the argv the git tool composes — no real git subprocess runs.
+  """
+
+  def _fake_repo_with_file(self, tmp_path: Path, sub: bool) -> tuple[Path, Path]:
+    """Fake repo layout: a ``.git`` dir + a file (no git init needed)."""
+    repo = tmp_path / "fake_repo"
+    (repo / ".git").mkdir(parents=True)
+    if sub:
+      tracked_file = repo / "src" / "main.py"
+      tracked_file.parent.mkdir(parents=True)
+    else:
+      tracked_file = repo / "main.py"
+    tracked_file.write_text("# anything\n")
+    return repo, tracked_file
+
+  async def _run_status_on_file(
+    self,
+    tmp_path: Path,
+    mock_run_command,
+    sub: bool,
+    args: dict | None = None,
+    stdout: str = "M src/main.py\n",
+  ):
+    """Shared execution path: git status with a file path, mocked runner."""
+    run = mock_run_command(stdout=stdout)
+    spec = _git_spec()
+    ctx = _git_context()
+    repo, tracked_file = self._fake_repo_with_file(tmp_path, sub=sub)
+    result = await spec.execute(
+      operation="status", path=str(tracked_file), args=args, ctx=ctx
+    )
+    return run, result, repo
+
+  @pytest.mark.asyncio
+  async def test_status_on_file_scopes_pathspec(
+    self, tmp_path: Path, mock_run_command
+  ) -> None:
+    """File path + status -> run_command receives a `-- <file>` pathspec."""
+    run, result, _ = await self._run_status_on_file(tmp_path, mock_run_command, sub=True)
+
+    assert result.success
+    argv = run.call_args.args[0]
+    assert argv == ["git", "status", "--", "src/main.py"]
+
+  @pytest.mark.asyncio
+  async def test_status_on_file_at_repo_root(
+    self, tmp_path: Path, mock_run_command
+  ) -> None:
+    """Root-level file: cwd is the repo root, pathspec is the bare filename."""
+    run, result, _ = await self._run_status_on_file(
+      tmp_path, mock_run_command, sub=False, stdout="M main.py\n"
+    )
+
+    assert result.success
+    argv = run.call_args.args[0]
+    assert argv == ["git", "status", "--", "main.py"]
+
+  @pytest.mark.asyncio
+  async def test_status_on_file_with_porcelain_arg(
+    self, tmp_path: Path, mock_run_command
+  ) -> None:
+    """porcelain flag composes before the `--` file separator."""
+    run, result, _ = await self._run_status_on_file(
+      tmp_path, mock_run_command, sub=True, args={"porcelain": True}
+    )
+
+    assert result.success
+    argv = run.call_args.args[0]
+    assert argv == ["git", "status", "--porcelain", "--", "src/main.py"]
+
+  @pytest.mark.asyncio
+  async def test_status_on_file_with_short_arg(
+    self, tmp_path: Path, mock_run_command
+  ) -> None:
+    """short flag composes before the `--` file separator."""
+    run, result, _ = await self._run_status_on_file(
+      tmp_path, mock_run_command, sub=True, args={"short": True}
+    )
+
+    assert result.success
+    argv = run.call_args.args[0]
+    assert argv == ["git", "status", "--short", "--", "src/main.py"]
+
+  @pytest.mark.asyncio
+  async def test_status_on_unchanged_file_no_output(
+    self, tmp_path: Path, mock_run_command
+  ) -> None:
+    """Unchanged file: success with the tool's (no output) placeholder."""
+    run, result, _ = await self._run_status_on_file(
+      tmp_path, mock_run_command, sub=True, stdout=""
+    )
+
+    assert result.success
+    assert result.result == "(no output)"
+    argv = run.call_args.args[0]
+    assert argv == ["git", "status", "--", "src/main.py"]
+
+  @pytest.mark.asyncio
+  async def test_status_path_unchanged_for_directory(
+    self, tmp_path: Path, mock_run_command
+  ) -> None:
+    """Directory path keeps working: clean status argv without pathspec."""
+    run = mock_run_command(stdout="On branch main\n")
+    spec = _git_spec()
+    ctx = _git_context()
+    repo, _ = self._fake_repo_with_file(tmp_path, sub=True)
+
+    result = await spec.execute(operation="status", path=str(repo), ctx=ctx)
+
+    assert result.success
+    assert run.call_args.args[0] == ["git", "status"]
+
+  @pytest.mark.asyncio
+  async def test_status_on_file_uses_repo_root_as_cwd(
+    self, tmp_path: Path, mock_run_command
+  ) -> None:
+    """cwd passed to run_command is the repo root, not the file's dir."""
+    run, result, repo = await self._run_status_on_file(
+      tmp_path, mock_run_command, sub=True
+    )
+
+    assert result.success
+    assert run.call_args.kwargs["cwd"] == repo.resolve()
