@@ -2,7 +2,7 @@
 
 Covers the processing-loop approval hook in :mod:`yoker.core._processing`
 and the diff helper in :mod:`yoker.tools.diff`. The WritePathGuardrail simple
-block is covered in ``tests/tools/test_path_guardrail_protected.py``.
+block is covered in ``tests/tools/test_path_guardrail_protected_core.py``
 """
 
 from __future__ import annotations
