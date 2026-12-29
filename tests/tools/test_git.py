@@ -1563,6 +1563,99 @@ class TestGitToolPermissionRequiredOperations:
   # tests below never reach the runner, so they stay spawn-free.
 
   @pytest.mark.asyncio
+  async def test_git_add_auto_permission_stages_files(self, git_repo: Path) -> None:
+    """
+    Given: A git tool with add in auto_permission (default)
+    When: Creating a new file and staging it with git add --all
+    Then: File is staged without approval prompt
+    """
+    (git_repo / "new.txt").write_text("content")
+    spec = _git_spec()
+    ctx = _git_context()  # default config has add in auto_permission
+
+    result = await spec.execute(
+      operation="add",
+      path=str(git_repo),
+      args={"all": True},
+      ctx=ctx,
+    )
+
+    assert result.success
+
+    # Verify the file is staged
+    status_result = subprocess.run(
+      ["git", "status", "--porcelain"],
+      cwd=git_repo,
+      capture_output=True,
+      text=True,
+    )
+    assert "A  new.txt" in status_result.stdout
+
+  @pytest.mark.asyncio
+  async def test_git_add_individual_files(self, git_repo: Path) -> None:
+    """
+    Given: A git tool with add in auto_permission
+    When: Creating multiple files and staging only specific ones
+    Then: Only the specified files are staged
+    """
+    (git_repo / "file_a.txt").write_text("content a")
+    (git_repo / "file_b.txt").write_text("content b")
+    (git_repo / "file_c.txt").write_text("content c")
+    spec = _git_spec()
+    ctx = _git_context()
+
+    result = await spec.execute(
+      operation="add",
+      path=str(git_repo),
+      args={"files": ["file_a.txt", "file_c.txt"]},
+      ctx=ctx,
+    )
+
+    assert result.success
+
+    status_result = subprocess.run(
+      ["git", "status", "--porcelain"],
+      cwd=git_repo,
+      capture_output=True,
+      text=True,
+    )
+    assert "A  file_a.txt" in status_result.stdout
+    assert "A  file_c.txt" in status_result.stdout
+    assert "?? file_b.txt" in status_result.stdout  # not staged
+
+  @pytest.mark.asyncio
+  async def test_git_add_individual_files_with_paths(self, git_repo: Path) -> None:
+    """
+    Given: A git tool with add in auto_permission
+    When: Staging files with subdirectory paths
+    Then: Files in subdirectories are staged correctly
+    """
+    subdir = git_repo / "src" / "module"
+    subdir.mkdir(parents=True)
+    (subdir / "main.py").write_text("# main")
+    (git_repo / "other.txt").write_text("other")
+    spec = _git_spec()
+    ctx = _git_context()
+
+    result = await spec.execute(
+      operation="add",
+      path=str(git_repo),
+      args={"files": ["src/module/main.py"]},
+      ctx=ctx,
+    )
+
+    assert result.success
+
+    status_result = subprocess.run(
+      ["git", "status", "--porcelain"],
+      cwd=git_repo,
+      capture_output=True,
+      text=True,
+    )
+    assert "A  src/module/main.py" in status_result.stdout
+    assert "?? other.txt" in status_result.stdout  # not staged
+
+  @pytest.mark.asyncio
   async def test_git_add_rejects_injection(self, git_repo: Path) -> None:
     """
     Given: A git tool with add in auto_permission
