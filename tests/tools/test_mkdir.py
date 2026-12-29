@@ -5,12 +5,14 @@ including basic creation, idempotency, security guardrails,
 and error handling.
 """
 
+import functools
 import os
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import existence, list, mkdir
 from yoker.config import (
   Config,
@@ -19,47 +21,12 @@ from yoker.config import (
   ToolsConfig,
 )
 from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
 from yoker.tools.guardrails.path import WritePathGuardrail
 
-
-def _mkdir_spec():
-  """Create and register the mkdir tool."""
-  registry = ToolRegistry()
-  return registry.register(mkdir)
-
-
-def _existence_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for existence tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.existence,
-    shared=config.tools_shared,
-    backends={},
-  )
-
-
-def _mkdir_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for mkdir tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.mkdir,
-    shared=config.tools_shared,
-    backends={},
-  )
-
-
-def _list_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for list tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.list,
-    shared=config.tools_shared,
-    backends={},
-  )
+_mkdir_spec = functools.partial(make_spec, mkdir)
+_existence_context = functools.partial(make_ctx, "existence")
+_mkdir_context = functools.partial(make_ctx, "mkdir")
+_list_context = functools.partial(make_ctx, "list")
 
 
 class TestMkdirToolSchema:

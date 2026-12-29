@@ -5,13 +5,16 @@ from pathlib import Path
 
 import pytest
 
+from yoker.config import ContextConfig
 from yoker.context import (
+  DEFAULT_STORAGE_PATH,
   BaseContextManager,
   ContextManager,
   ContextStatistics,
   Persisted,
   SessionMetadata,
   SimpleContextManager,
+  list_sessions,
 )
 from yoker.context.validator import (
   is_safe_path,
@@ -350,23 +353,17 @@ class TestListSessions:
 
   def test_empty_directory(self, tmp_path: Path) -> None:
     """Test listing sessions from empty directory."""
-    from yoker.context import list_sessions
-
     sessions = list_sessions(tmp_path)
     assert sessions == []
 
   def test_nonexistent_directory(self, tmp_path: Path) -> None:
     """Test listing sessions from nonexistent directory."""
-    from yoker.context import list_sessions
-
     nonexistent = tmp_path / "nonexistent"
     sessions = list_sessions(nonexistent)
     assert sessions == []
 
   def test_single_session(self, tmp_path: Path) -> None:
     """Test listing a single session."""
-    from yoker.context import list_sessions
-
     cm = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="testsession1")
     cm.start_turn("Hello, how are you?")
     cm.end_turn("I'm doing well, thank you!")
@@ -383,8 +380,6 @@ class TestListSessions:
   def test_multiple_sessions_sorted_newest_first(self, tmp_path: Path) -> None:
     """Test that sessions are sorted by last activity, newest first."""
     import time
-
-    from yoker.context import list_sessions
 
     cm1 = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="sessionolder")
     cm1.start_turn("First message")
@@ -409,8 +404,6 @@ class TestListSessions:
     """Sorting follows last activity, not start time: resuming an older
     session moves it back to the front."""
     import time
-
-    from yoker.context import list_sessions
 
     cm1 = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="sessionfirst")
     cm1.start_turn("First message")
@@ -449,8 +442,6 @@ class TestListSessions:
     not re-stamp records — the session keeps its original activity time."""
     import time
 
-    from yoker.context import list_sessions
-
     cm1 = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="resumefirst")
     cm1.start_turn("First message")
     cm1.end_turn("First response")
@@ -478,8 +469,6 @@ class TestListSessions:
 
   def test_session_last_message_preview(self, tmp_path: Path) -> None:
     """Test that last_message contains preview of last user message."""
-    from yoker.context import list_sessions
-
     cm = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="test-preview")
     cm.start_turn("Hello there!")
     cm.end_turn("Hi! How can I help?")
@@ -494,8 +483,6 @@ class TestListSessions:
 
   def test_long_message_truncation(self, tmp_path: Path) -> None:
     """Test that long messages are truncated in preview."""
-    from yoker.context import list_sessions
-
     long_message = "A" * 200
 
     cm = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="test-long")
@@ -511,8 +498,6 @@ class TestListSessions:
 
   def test_corrupted_session_skipped(self, tmp_path: Path) -> None:
     """Test that corrupted session files are skipped."""
-    from yoker.context import list_sessions
-
     cm = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="validsession")
     cm.start_turn("Hello")
     cm.end_turn("Hi!")
@@ -528,8 +513,6 @@ class TestListSessions:
 
   def test_session_metadata_fields(self, tmp_path: Path) -> None:
     """Test that all SessionMetadata fields are populated correctly."""
-    from yoker.context import list_sessions
-
     cm = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="fullmetadata")
     cm.start_turn("Message 1")
     cm.end_turn("Response 1")
@@ -553,8 +536,6 @@ class TestListSessions:
 
   def test_agent_file_reports_bare_session_id(self, tmp_path: Path) -> None:
     """A per-agent file ({sid}-{agent}.jsonl) reports the bare session id."""
-    from yoker.context import list_sessions
-
     cm = Persisted(
       SimpleContextManager(), storage_path=tmp_path, session_id="sessionabc", agent_id="primary"
     )
@@ -571,8 +552,6 @@ class TestListSessions:
   def test_legacy_combined_id_split_on_first_dash(self, tmp_path: Path) -> None:
     """Legacy files (no agent_id in the record) have the agent suffix
     split off the combined id."""
-    from yoker.context import list_sessions
-
     (tmp_path / "deadbeefcafe-primary.jsonl").write_text(
       '{"type": "session_start", "data": {"session_id": "deadbeefcafe-primary"},'
       ' "timestamp": "2026-09-03T12:45:30.370662"}\n'
@@ -586,8 +565,6 @@ class TestListSessions:
 
   def test_record_without_session_id_skipped(self, tmp_path: Path) -> None:
     """A file whose session_start record lacks a session id is skipped."""
-    from yoker.context import list_sessions
-
     (tmp_path / "orphan.jsonl").write_text(
       '{"type": "session_start", "data": {}, "timestamp": "2026-09-03T12:45:30.370662"}\n'
     )
@@ -597,8 +574,6 @@ class TestListSessions:
 
   def test_default_storage_path(self) -> None:
     """Test that default storage path is used when not provided."""
-    from yoker.context import DEFAULT_STORAGE_PATH
-
     cm = Persisted(SimpleContextManager())
     assert cm._storage_path == DEFAULT_STORAGE_PATH
 
@@ -629,15 +604,11 @@ class TestContextFilesConfig:
 
   def test_default_files_includes_agents_md(self) -> None:
     """Default config.context.files includes ./AGENTS.md."""
-    from yoker.config import ContextConfig
-
     cfg = ContextConfig()
     assert "./AGENTS.md" in cfg.files
 
   def test_files_can_be_overridden(self) -> None:
     """config.context.files can be set to a custom list."""
-    from yoker.config import ContextConfig
-
     cfg = ContextConfig(files=("~/.config/yoker/AGENTS.md", "./AGENTS.md", "./CLAUDE.md"))
     assert len(cfg.files) == 3
     assert "./CLAUDE.md" in cfg.files

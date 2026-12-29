@@ -33,6 +33,7 @@ from pathlib import Path
 
 from clevis import SecurityAction, SecurityConfig, build_default_cascade, get_config
 
+from yoker.commands.config_cmd import ConfigCmdConfig
 from yoker.config import Config, PluginsConfig, ToolConfig, ToolsConfig
 
 
@@ -237,8 +238,6 @@ def test_configclass_subclass_augmentation_preserves_factory_metadata() -> None:
   same @configclass(cmd=..., ...) decorator to the augmented subclass.
   """
   from clevis import configclass, get_factory
-
-  from yoker.commands.config_cmd import ConfigCmdConfig
 
   factory = get_factory(ConfigCmdConfig)
   aug_tools, _ = _augmented_classes()

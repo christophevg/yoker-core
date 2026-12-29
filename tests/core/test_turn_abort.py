@@ -18,8 +18,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from yoker.backends import ChatChunk, ChatChunkEvent, ToolCallDelta
 from yoker.config import Config
-from yoker.core import Agent
+from yoker.core import Agent, _processing
 from yoker.core._processing import _execute_tool_calls
 from yoker.events.types import EventType
 from yoker.exceptions import TurnAbortedError
@@ -36,8 +37,6 @@ class TestAbortIdleAgent:
 async def test_abort_during_tools_records_remaining_as_aborted(
   monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-  from yoker.core import _processing
-
   calls = _make_tool_calls(["call_1", "call_2", "call_3"])
   started: list[str] = []
 
@@ -79,8 +78,6 @@ async def test_abort_during_streaming_raises_turn_aborted(
   monkeypatch: pytest.MonkeyPatch,
 ) -> None:
   """An abort during the stream surfaces as TurnAbortedError; the agent survives."""
-  from yoker.backends import ChatChunk, ChatChunkEvent
-
   started = asyncio.Event()
 
   async def _stream() -> Any:
@@ -113,8 +110,6 @@ async def test_abort_during_streaming_raises_turn_aborted(
 async def test_abort_emits_turn_aborted_event(
   monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-  from yoker.backends import ChatChunk, ChatChunkEvent
-
   started = asyncio.Event()
 
   async def _stream() -> Any:
@@ -150,9 +145,6 @@ async def test_abort_during_tools_via_process_records_aborted_calls(
   """Through the real loop: a mid-tool abort records every tool_call id's
   result, emits exactly one TURN_ABORTED(phase="tools") event, makes no
   further LLM call, and surfaces TurnAbortedError to the caller."""
-  from yoker.backends import ChatChunk, ChatChunkEvent, ToolCallDelta
-  from yoker.core import _processing
-
   started: list[str] = []
 
   async def fake_single_tool_call(agent: Any, call: Any, escalation: Any) -> None:

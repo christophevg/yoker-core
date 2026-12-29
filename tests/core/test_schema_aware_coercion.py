@@ -25,7 +25,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from yoker.core._processing import _coerce_schema_aware_args
+from yoker.builtin.make import make as real_make
+from yoker.core._processing import _coerce_schema_aware_args, _run_tool
 from yoker.tools.annotations import Text
 from yoker.tools.registry import ToolRegistry
 from yoker.tools.schema import ToolResult, build_tool_spec
@@ -247,8 +248,6 @@ class TestRunToolSchemaAwareCoercion:
     make tool's schema now declares env_vars as object, so the coercion
     fires at dispatch and the tool receives a dict.
     """
-    from yoker.builtin.make import make as real_make
-
     spec = build_tool_spec(real_make, namespace="yoker", name="make")
     coerced = _coerce_schema_aware_args(spec, {"target": "check", "env_vars": '{"T": "1"}'})
     assert coerced["env_vars"] == {"T": "1"}
@@ -258,8 +257,6 @@ async def _run_tool_call(
   agent: MagicMock, tool_name: str, tool_args: dict
 ) -> tuple[str, bool, object]:
   """Invoke _run_tool with a fully-qualified tool name."""
-  from yoker.core._processing import _run_tool
-
   return await _run_tool(agent, tool_name, tool_args)
 
 

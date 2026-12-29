@@ -6,7 +6,9 @@ from pathlib import Path
 import pytest
 
 from yoker.agents import AgentDefinition
-from yoker.context import BaseContextManager, Persisted, SimpleContextManager
+from yoker.config import Config
+from yoker.context import BaseContextManager, ContextManager, Persisted, SimpleContextManager
+from yoker.core import Agent
 from yoker.exceptions import ContextCorruptionError, SessionNotFoundError, ValidationError
 
 
@@ -331,9 +333,6 @@ class TestPersistedComposition:
   """
 
   def test_persisted_simple_includes_env_reminder(self, tmp_path: Path) -> None:
-    from yoker.config import Config
-    from yoker.core import Agent
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",
@@ -366,9 +365,6 @@ class TestPersistedComposition:
     assert "Custom system prompt for context test." in loaded_content
 
   def test_persisted_base_no_env_reminder(self, tmp_path: Path) -> None:
-    from yoker.config import Config
-    from yoker.core import Agent
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",
@@ -416,8 +412,6 @@ class TestPersistedImplementsProtocol:
   """Verify Persisted satisfies the ContextManager Protocol."""
 
   def test_persisted_is_context_manager(self, tmp_path: Path) -> None:
-    from yoker.context import ContextManager
-
     cm = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="protocol-test")
     assert isinstance(cm, ContextManager)
 

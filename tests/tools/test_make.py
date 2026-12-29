@@ -5,18 +5,21 @@ value rules, output truncation, timeout enforcement with process-group
 kill (R4), error handling, and the structured ToolResult contract.
 """
 
+import functools
 import sys
 from pathlib import Path
 
 import pytest
 from pytest_mock import MockerFixture
 
+from tests.tools.helpers import make_spec, write_makefile
 from yoker.builtin import make
 from yoker.config import Config, MakeToolConfig, PermissionsConfig, ToolsSharedConfig
-from yoker.tools import ToolRegistry
+from yoker.tools.annotations import GuardType
 from yoker.tools.command_runner import CommandNotFound
 from yoker.tools.context import ToolContext
 from yoker.tools.guardrails.path import WritePathGuardrail
+from yoker.tools.schema import build_tool_spec
 
 # POSIX-only: the make tool uses os.killpg + SIGKILL + start_new_session to
 # uphold R4 (kill the whole process group on timeout). The Windows path is
@@ -27,11 +30,7 @@ pytestmark = pytest.mark.skipif(
   reason="make tool requires POSIX process-group support",
 )
 
-
-def _make_spec():
-  """Register the make tool and return its spec."""
-  registry = ToolRegistry()
-  return registry.register(make, name="make")
+_make_spec = functools.partial(make_spec, make, "make")
 
 
 def _make_context(config: MakeToolConfig | None = None) -> ToolContext:
@@ -43,9 +42,7 @@ def _make_context(config: MakeToolConfig | None = None) -> ToolContext:
   )
 
 
-def _write_makefile(dir_path: Path, body: str) -> None:
-  """Write a Makefile into dir_path."""
-  (dir_path / "Makefile").write_text(body)
+_write_makefile = write_makefile
 
 
 class TestMakeToolSchema:
@@ -78,8 +75,6 @@ class TestMakeToolSchema:
     """cwd parameter is marked with the PATH guard."""
     spec = _make_spec()
     assert spec.guards.get("cwd") is not None
-    from yoker.tools.annotations import GuardType
-
     assert spec.guards["cwd"] == GuardType.PATH_WRITE
 
 
@@ -228,9 +223,6 @@ class TestMakeToolPathGuardrail:
     (via ``ToolSpec.guards``). There is no hardcoded tool-name list —
     the annotation is the sole dispatch mechanism.
     """
-    from yoker.builtin.make import make
-    from yoker.tools.schema import build_tool_spec
-
     spec = build_tool_spec(make, namespace="yoker")
     assert "cwd" in spec.guards
     assert spec.guards["cwd"].value == "path_write"

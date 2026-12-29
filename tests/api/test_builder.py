@@ -8,6 +8,7 @@ from yoker.config import Config
 from yoker.core import Agent
 from yoker.core.thinking import ThinkingMode
 from yoker.events import Event
+from yoker.exceptions import SkillError
 
 
 class TestAgentBuilderReturnsAgent:
@@ -90,8 +91,6 @@ class TestAgentBuilderSkills:
 
   def test_skills_unknown_raises(self) -> None:
     """An unknown skill name raises SkillError."""
-    from yoker.exceptions import SkillError
-
     with pytest.raises(SkillError):
       yoker.agent(skills=["does-not-exist"], config=Config())
 

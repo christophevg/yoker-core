@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from yoker.agents import AgentDefinition
-from yoker.config import Config
+from yoker.agents import AgentDefinition, AgentRegistry
+from yoker.config import AgentsConfig, BackendConfig, Config, OllamaConfig, SessionConfig
 from yoker.session import Session
 
 # Explicit reference to the real yoker.session module — the package-level
@@ -192,9 +192,6 @@ class TestSpawnMaxAgents:
   @pytest.mark.asyncio
   async def test_spawn_rejected_when_max_agents_reached(self) -> None:
     """Spawning beyond config.session.max_agents raises ValueError."""
-
-    from yoker.config import SessionConfig
-
     config = Config(session=SessionConfig(max_agents=1))
     agent_def = AgentDefinition(
       simple_name="researcher",
@@ -325,9 +322,6 @@ class TestSessionBackendFactory:
 
   def test_different_model_returns_fresh_backend(self) -> None:
     """A model override produces a different cache key → fresh backend."""
-
-    from yoker.config import BackendConfig, OllamaConfig
-
     config_a = Config(backend=BackendConfig(ollama=OllamaConfig(model="a")))
     config_b = Config(backend=BackendConfig(ollama=OllamaConfig(model="b")))
     session = Session(config=config_a)
@@ -358,15 +352,11 @@ class TestSessionRegistryPopulation:
   def test_session_creates_empty_registry(self) -> None:
     """Session has an AgentRegistry instance."""
     session = Session(config=Config())
-    from yoker.agents import AgentRegistry
-
     assert isinstance(session.agents, AgentRegistry)
 
   def test_session_loads_agents_from_config_directories(self, tmp_path) -> None:
     """Agent definitions in config.agents.directories are loaded into session.agents."""
     from dataclasses import replace
-
-    from yoker.config import AgentsConfig
 
     agents_dir = tmp_path / "agents"
     agents_dir.mkdir()

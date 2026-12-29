@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from yoker.agents import AgentDefinition
-from yoker.config import Config
+from yoker.config import BackendConfig, Config, OllamaConfig
 from yoker.session import Session
 
 # Explicit reference to the real yoker.session module — the package-level
@@ -81,8 +81,6 @@ class TestDeriveConfigModelOverride:
     Covers session.py lines 511-520: the ``dataclasses.replace`` branch that
     builds a new backend with the overridden model.
     """
-    from yoker.config import BackendConfig, OllamaConfig
-
     config = Config(backend=BackendConfig(ollama=OllamaConfig(model="original-model")))
     agent_def = AgentDefinition(
       simple_name="researcher",
@@ -99,8 +97,6 @@ class TestDeriveConfigModelOverride:
 
   def test_derive_config_preserves_provider(self) -> None:
     """The derived config keeps the same provider as the parent."""
-    from yoker.config import BackendConfig, OllamaConfig
-
     config = Config(backend=BackendConfig(ollama=OllamaConfig(model="a")))
     agent_def = AgentDefinition(
       simple_name="researcher",
@@ -115,8 +111,6 @@ class TestDeriveConfigModelOverride:
   async def test_spawn_with_model_override_uses_fresh_backend(self) -> None:
     """End-to-end: spawning an agent with a model override goes through the
     ``_derive_config`` model-override branch and gets a fresh backend."""
-    from yoker.config import BackendConfig, OllamaConfig
-
     config = Config(backend=BackendConfig(ollama=OllamaConfig(model="parent-model")))
     agent_def = AgentDefinition(
       simple_name="researcher",
@@ -147,8 +141,6 @@ class TestDeriveConfigModelOverride:
 
   def test_derive_config_model_override_does_not_mutate_parent_subconfig(self) -> None:
     """The parent config's sub-config object is not mutated by the override."""
-    from yoker.config import BackendConfig, OllamaConfig
-
     config = Config(backend=BackendConfig(ollama=OllamaConfig(model="a")))
     agent_def = AgentDefinition(
       simple_name="researcher",

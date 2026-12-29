@@ -6,7 +6,9 @@ from typing import Any
 import pytest
 from pytest_mock import MockerFixture
 
+from yoker.backends import ChatChunk, ChatChunkEvent, UsageStats
 from yoker.config import Config
+from yoker.core import Agent
 from yoker.events import (
   CommandEvent,
   ContentChunkEvent,
@@ -226,9 +228,6 @@ class TestAgentEventEmission:
 
   def test_agent_emits_events_during_process(self, mocker: MockerFixture) -> None:
     """Test that Agent emits events during process()."""
-    from yoker.backends import ChatChunk, ChatChunkEvent, UsageStats
-    from yoker.core import Agent
-
     # Create ChatChunk events for the backend to return
     chunks = [
       ChatChunk(event=ChatChunkEvent.CONTENT_START, index=0),
@@ -264,8 +263,6 @@ class TestAgentEventEmission:
 
   def test_agent_on_event_handler(self) -> None:
     """Test that on_event registers a handler."""
-    from yoker.core import Agent
-
     agent = Agent(config=Config())
 
     def handler(event: Event) -> None:

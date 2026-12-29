@@ -10,6 +10,15 @@ Validates the fixes for:
 import sys
 from pathlib import Path
 
+from yoker.agents import AgentDefinition
+from yoker.agents.loader import _builtin_tool_names, parse_agent_definition
+from yoker.builtin import __YOKER_MANIFEST__
+from yoker.config import Config
+from yoker.core import Agent
+from yoker.core.thinking import ThinkingMode
+from yoker.plugins import load_plugin
+from yoker.resources import parse_yaml_frontmatter
+
 # Add the synthetic fixture plugin's tree to sys.path (installed editable by
 # `make env-dev`; the path insert makes direct imports work in bare checkouts)
 FIXTURE_PATH = Path(__file__).parent.parent / "fixtures" / "plugins" / "synthetic"
@@ -22,10 +31,6 @@ class TestAgentModelOverride:
 
   def test_agent_model_overrides_config(self, tmp_path: Path) -> None:
     """Agent definition's model should override config's model."""
-    from yoker.agents import AgentDefinition
-    from yoker.config import Config
-    from yoker.core import Agent
-    from yoker.core.thinking import ThinkingMode
 
     # Create config with a specific model
     config = Config()
@@ -53,10 +58,6 @@ class TestAgentModelOverride:
 
   def test_agent_without_model_uses_config(self, tmp_path: Path) -> None:
     """Agent without model should use config's model."""
-    from yoker.agents import AgentDefinition
-    from yoker.config import Config
-    from yoker.core import Agent
-    from yoker.core.thinking import ThinkingMode
 
     config = Config()
     config_model = config.backend.ollama.model
@@ -85,8 +86,6 @@ class TestToolNamespacing:
 
   def test_yoker_namespace_preserved(self) -> None:
     """yoker: namespace should be preserved, not re-namespaced."""
-    from yoker.agents.loader import parse_agent_definition
-    from yoker.resources import parse_yaml_frontmatter
 
     content = """---
 name: demo
@@ -115,8 +114,6 @@ System prompt here."""
 
   def test_builtin_yoker_tools_not_renamespaced(self) -> None:
     """Built-in yoker: tools should not be re-namespaced with plugin prefix."""
-    from yoker.agents.loader import parse_agent_definition
-    from yoker.resources import parse_yaml_frontmatter
 
     content = """---
 name: demo
@@ -141,8 +138,6 @@ System prompt here."""
 
   def test_mixed_namespace_tools(self) -> None:
     """Agent with tools from multiple namespaces should handle each correctly."""
-    from yoker.agents.loader import parse_agent_definition
-    from yoker.resources import parse_yaml_frontmatter
 
     content = """---
 name: demo
@@ -167,8 +162,6 @@ System prompt here."""
 
   def test_sleep_tool_namespaced_as_builtin(self) -> None:
     """The sleep tool (added after the original hardcoded list) is correctly namespaced as a yoker builtin."""
-    from yoker.agents.loader import parse_agent_definition
-    from yoker.resources import parse_yaml_frontmatter
 
     content = """---
 name: demo
@@ -192,8 +185,6 @@ System prompt here."""
     This ensures the set stays in sync with the manifest automatically —
     no manual list to update when tools are added.
     """
-    from yoker.agents.loader import _builtin_tool_names
-    from yoker.builtin import __YOKER_MANIFEST__
 
     names = _builtin_tool_names()
 
@@ -217,10 +208,6 @@ class TestToolAvailability:
 
   def test_tool_availability_with_agent_definition(self) -> None:
     """Tools should only show as available if in agent's allowed tools."""
-    from yoker.agents import AgentDefinition
-    from yoker.config import Config
-    from yoker.core import Agent
-    from yoker.core.thinking import ThinkingMode
 
     agent_def = AgentDefinition(
       simple_name="test-agent",
@@ -249,9 +236,6 @@ class TestToolAvailability:
 
   def test_tool_availability_without_agent(self) -> None:
     """All tools should be available when no agent definition is loaded."""
-    from yoker.config import Config
-    from yoker.core import Agent
-    from yoker.core.thinking import ThinkingMode
 
     core = Agent(
       config=Config(),
@@ -271,7 +255,6 @@ class TestSyntheticAgentIntegration:
 
   def test_synthetic_agent_loads_with_correct_model(self) -> None:
     """Fixture agent should have model from agent definition."""
-    from yoker.plugins import load_plugin
 
     plugin = load_plugin("yoker_plugin_synthetic")
 
@@ -285,7 +268,6 @@ class TestSyntheticAgentIntegration:
 
   def test_synthetic_agent_tool_namespacing(self) -> None:
     """Fixture agent tools should be namespaced correctly."""
-    from yoker.plugins import load_plugin
 
     plugin = load_plugin("yoker_plugin_synthetic")
 

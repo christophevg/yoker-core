@@ -7,21 +7,23 @@ of how they are populated.
 
 from dataclasses import dataclass
 
+from yoker.config import (
+  BackendConfig,
+  CompactionConfig,
+  ContextConfig,
+  GitHubToolConfig,
+  GitToolConfig,
+  MakeToolConfig,
+  OllamaConfig,
+  PermissionsConfig,
+  PluginsConfig,
+  ToolsConfig,
+)
 from yoker.context.config_summary import render_config_summary
 
 
 def _make_config(**overrides):
   """Build a minimal stand-in Config with only the fields the renderer reads."""
-  from yoker.config import (
-    BackendConfig,
-    ContextConfig,
-    GitHubToolConfig,
-    GitToolConfig,
-    MakeToolConfig,
-    PermissionsConfig,
-    PluginsConfig,
-    ToolsConfig,
-  )
 
   @dataclass
   class _StubConfig:
@@ -46,15 +48,11 @@ def _make_config(**overrides):
 
 class TestContextCompactionRendering:
   def test_default_ratio_shows_half_cap_target(self) -> None:
-    from yoker.config import ContextConfig
-
     config = _make_config(context=ContextConfig(max_tokens=200_000))
     summary = render_config_summary(config)
     assert "context compaction: cap 200,000 tokens; trim target ≈100,000" in summary
 
   def test_ratio_one_shows_cap_as_target(self) -> None:
-    from yoker.config import ContextConfig
-
     config = _make_config(context=ContextConfig(max_tokens=80_000, compact_ratio=1.0))
     summary = render_config_summary(config)
     assert "context compaction: cap 80,000 tokens; trim target ≈80,000" in summary
@@ -68,8 +66,6 @@ class TestContextCompactionRendering:
 
   def test_configured_stage_order_shown(self) -> None:
     """A configured compaction strategies list is rendered in order."""
-    from yoker.config import CompactionConfig, ContextConfig
-
     compaction = CompactionConfig(strategies=("cutoff", "prune_tool_results"))
     config = _make_config(context=ContextConfig(compaction=compaction))
     summary = render_config_summary(config)
@@ -77,8 +73,6 @@ class TestContextCompactionRendering:
 
   def test_empty_strategies_shows_disabled(self) -> None:
     """An empty strategies list (compaction disabled) is rendered as such."""
-    from yoker.config import CompactionConfig, ContextConfig
-
     compaction = CompactionConfig(strategies=())
     config = _make_config(context=ContextConfig(compaction=compaction))
     summary = render_config_summary(config)
@@ -93,8 +87,6 @@ class TestGithubOperationsRendering:
     assert "NOT enabled" in summary
 
   def test_granted_write_ops_shown(self) -> None:
-    from yoker.config import GitHubToolConfig
-
     config = _make_config(
       github=GitHubToolConfig(
         allowed_operations=(
@@ -120,15 +112,11 @@ class TestGithubOperationsRendering:
 
 class TestMakeEnvVarsRendering:
   def test_empty_allowlist_renders_deny_by_default(self) -> None:
-    from yoker.config import MakeToolConfig
-
     config = _make_config(make=MakeToolConfig())
     summary = render_config_summary(config)
     assert "deny-by-default" in summary
 
   def test_populated_allowlist_renders_targets(self) -> None:
-    from yoker.config import MakeToolConfig
-
     config = _make_config(
       make=MakeToolConfig(
         allowed_env_vars={"test": ("TEST",), "lint": ("LINT_FLAGS", "LINT_CONFIG")}
@@ -141,16 +129,12 @@ class TestMakeEnvVarsRendering:
 
 class TestGitPermissionsRendering:
   def test_default_config_shows_approval_required(self) -> None:
-    from yoker.config import GitToolConfig
-
     config = _make_config(git=GitToolConfig())
     summary = render_config_summary(config)
     assert "approval required" in summary
     assert "commit" in summary
 
   def test_all_auto_approved_when_no_approval_ops(self) -> None:
-    from yoker.config import GitToolConfig
-
     git = GitToolConfig(auto_permission=GitToolConfig.allowed_commands)
     config = _make_config(git=git)
     summary = render_config_summary(config)
@@ -159,8 +143,6 @@ class TestGitPermissionsRendering:
 
 class TestRedactionGuarantee:
   def test_api_key_never_appears(self) -> None:
-    from yoker.config import OllamaConfig
-
     backend = _make_config().backend  # same stub shape, fresh instance
     backend.provider = "ollama"
     backend.ollama = OllamaConfig(api_key="sk-super-secret-key-123", model="test-model")
@@ -177,8 +159,6 @@ class TestRedactionGuarantee:
 
 class TestTruncationCaps:
   def test_long_lists_truncate_with_overflow_notice(self) -> None:
-    from yoker.config import GitHubToolConfig
-
     many_ops = (
       "repo_view",
       "issue_list",

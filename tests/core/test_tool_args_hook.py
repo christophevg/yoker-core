@@ -15,6 +15,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from yoker.config import Config
 from yoker.core._processing import _apply_tool_args_hook, _coerce_schema_aware_args, _run_tool
 from yoker.core.thinking import ThinkingMode
 from yoker.tools.annotations import Text
@@ -263,8 +264,6 @@ class TestAgentConstructorKwarg:
   @pytest.fixture()
   def agent_config(self, tmp_path: Any) -> Any:
     """Config shaped for Agent.__init__ (mirrors other core-agent tests)."""
-    from yoker.config import Config
-
     config = Config()
     config.enabled = True
     config.tools = MagicMock()

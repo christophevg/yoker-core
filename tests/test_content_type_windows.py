@@ -7,6 +7,8 @@ causing exceptions beyond ImportError (e.g., OSError, RuntimeError on Windows).
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from yoker.tools.content_type import _detect_with_library, detect_content_type
+
 
 class TestDetectContentTypeFallback:
   """Tests for fallback behavior when library detection fails.
@@ -17,8 +19,6 @@ class TestDetectContentTypeFallback:
 
   def test_detect_with_library_handles_import_error(self) -> None:
     """Test that _detect_with_library handles ImportError (magic not installed)."""
-    from yoker.tools.content_type import _detect_with_library
-
     # Mock the magic module to not exist
     with patch.dict("sys.modules", {"magic": None}):
       # When magic is not available, should return None
@@ -27,8 +27,6 @@ class TestDetectContentTypeFallback:
 
   def test_detect_with_library_handles_os_error(self) -> None:
     """Test that _detect_with_library handles OSError (DLL missing on Windows)."""
-    from yoker.tools.content_type import _detect_with_library
-
     # Mock magic module that raises OSError when used
     mock_magic = MagicMock()
     mock_magic.from_buffer.side_effect = OSError("libmagic DLL not found")
@@ -40,8 +38,6 @@ class TestDetectContentTypeFallback:
 
   def test_detect_with_library_handles_runtime_error(self) -> None:
     """Test that _detect_with_library handles RuntimeError (libmagic invalid state)."""
-    from yoker.tools.content_type import _detect_with_library
-
     mock_magic = MagicMock()
     mock_magic.from_buffer.side_effect = RuntimeError("libmagic initialization failed")
 
@@ -51,8 +47,6 @@ class TestDetectContentTypeFallback:
 
   def test_detect_with_library_handles_any_exception(self) -> None:
     """Test that _detect_with_library handles any exception from magic."""
-    from yoker.tools.content_type import _detect_with_library
-
     mock_magic = MagicMock()
     mock_magic.from_buffer.side_effect = Exception("Unknown error")
 
@@ -66,8 +60,6 @@ class TestDetectContentTypeFallback:
     This is the critical test that was hanging on Windows. When _detect_with_library
     encounters any exception, the function should fall back to extension detection.
     """
-    from yoker.tools.content_type import detect_content_type
-
     # Mock magic module that raises OSError (Windows DLL issue)
     mock_magic = MagicMock()
     mock_magic.from_buffer.side_effect = OSError("libmagic DLL not found")
@@ -82,8 +74,6 @@ class TestDetectContentTypeFallback:
 
   def test_detect_content_type_with_various_magic_failures(self) -> None:
     """Test extension fallback works with different magic failures."""
-    from yoker.tools.content_type import detect_content_type
-
     test_cases = [
       (Path("README.md"), b"# Test", "text/markdown"),
       (Path("index.html"), b"<html>", "text/html"),

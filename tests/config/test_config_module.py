@@ -6,13 +6,21 @@ import pytest
 from clevis import ConfigError, SecurityAction, SecurityConfig, get_config
 
 from yoker.config import (
+  AgentsConfig,
   BackendConfig,
+  CompactionConfig,
   Config,
   ContextConfig,
+  CutoffConfig,
+  ForceStubToolResultsConfig,
   HarnessConfig,
+  LoggingConfig,
   OllamaConfig,
   OllamaParameters,
   PermissionsConfig,
+  PruneThinkingConfig,
+  PruneToolResultsConfig,
+  SkillsConfig,
   UIConfig,
 )
 from yoker.exceptions import ValidationError
@@ -119,8 +127,6 @@ class TestConfigValidation:
 
   def test_validate_invalid_log_level(self) -> None:
     """Test validation catches invalid log level during construction."""
-    from yoker.config import LoggingConfig
-
     with pytest.raises(ValidationError) as exc_info:
       Config(logging=LoggingConfig(level="INVALID"))
     assert "logging.level" in str(exc_info.value)
@@ -156,8 +162,6 @@ class TestConfigValidation:
 
   def test_compaction_defaults(self) -> None:
     """Missing [context.compaction] yields the 4 default stages + thresholds."""
-    from yoker.config import CompactionConfig, ContextConfig
-
     config = ContextConfig()
     assert isinstance(config.compaction, CompactionConfig)
     assert config.compaction.strategies == (
@@ -178,8 +182,6 @@ class TestConfigValidation:
 
   def test_compaction_unknown_strategy_rejected(self) -> None:
     """An unknown stage name fails validation with the known names listed."""
-    from yoker.config import CompactionConfig
-
     with pytest.raises(ValidationError) as exc_info:
       CompactionConfig(strategies=("prune_tool_results", "bogus"))
     assert "context.compaction.strategies" in str(exc_info.value)
@@ -187,8 +189,6 @@ class TestConfigValidation:
 
   def test_compaction_duplicate_strategy_rejected(self) -> None:
     """A duplicated stage name is rejected (order = execution order)."""
-    from yoker.config import CompactionConfig
-
     with pytest.raises(ValidationError) as exc_info:
       CompactionConfig(strategies=("cutoff", "cutoff"))
     assert "context.compaction.strategies" in str(exc_info.value)
@@ -196,27 +196,16 @@ class TestConfigValidation:
 
   def test_compaction_empty_strategies_accepted(self) -> None:
     """An empty strategies list is valid (compaction disabled — user's risk)."""
-    from yoker.config import CompactionConfig
-
     assert CompactionConfig(strategies=()).strategies == ()
     assert CompactionConfig(strategies=[]).strategies == ()
 
   def test_compaction_non_string_strategy_rejected(self) -> None:
     """Non-string entries in the strategies list are rejected."""
-    from yoker.config import CompactionConfig
-
     with pytest.raises(ValidationError):
       CompactionConfig(strategies=("cutoff", 42))  # type: ignore[list-item]
 
   def test_compaction_bad_params_rejected(self) -> None:
     """Negative/non-bool stage parameters fail validation with the dotted path."""
-    from yoker.config import (
-      CutoffConfig,
-      ForceStubToolResultsConfig,
-      PruneThinkingConfig,
-      PruneToolResultsConfig,
-    )
-
     with pytest.raises(ValidationError) as exc_info:
       PruneToolResultsConfig(min_age_turns=-1)
     assert "prune_tool_results.min_age_turns" in str(exc_info.value)
@@ -255,8 +244,6 @@ class TestConfigValidation:
 
   def test_compaction_zero_params_accepted(self) -> None:
     """Zero thresholds are valid — 0 disables the age/size/protection gate."""
-    from yoker.config import CutoffConfig, ForceStubToolResultsConfig, PruneToolResultsConfig
-
     config = PruneToolResultsConfig(min_age_turns=0, min_chars=0)
     assert config.min_age_turns == 0
     assert config.min_chars == 0
@@ -474,54 +461,40 @@ class TestDirectoriesNamespaceConfig:
 
   def test_agents_directories_list_form_default(self) -> None:
     """List form: default namespace is the leaf folder name."""
-    from yoker.config import AgentsConfig
-
     config = AgentsConfig(directories=("/path/to/myagents",))
     pairs = config.iter_directories()
     assert pairs == (("myagents", "/path/to/myagents"),)
 
   def test_agents_directories_dict_form_explicit_namespace(self) -> None:
     """Dict form: key is the namespace, value is the path."""
-    from yoker.config import AgentsConfig
-
     config = AgentsConfig(directories={"c3": "../c3/agents"})
     pairs = config.iter_directories()
     assert pairs == (("c3", "../c3/agents"),)
 
   def test_skills_directories_list_form_default(self) -> None:
     """List form: default namespace is the leaf folder name."""
-    from yoker.config import SkillsConfig
-
     config = SkillsConfig(directories=("/path/to/myskills",))
     pairs = config.iter_directories()
     assert pairs == (("myskills", "/path/to/myskills"),)
 
   def test_skills_directories_dict_form_explicit_namespace(self) -> None:
     """Dict form: key is the namespace, value is the path."""
-    from yoker.config import SkillsConfig
-
     config = SkillsConfig(directories={"c3": "../c3/skills"})
     pairs = config.iter_directories()
     assert pairs == (("c3", "../c3/skills"),)
 
   def test_directories_empty_list(self) -> None:
     """Empty list yields no pairs."""
-    from yoker.config import AgentsConfig
-
     config = AgentsConfig(directories=())
     assert config.iter_directories() == ()
 
   def test_directories_empty_dict(self) -> None:
     """Empty dict yields no pairs."""
-    from yoker.config import AgentsConfig
-
     config = AgentsConfig(directories={})
     assert config.iter_directories() == ()
 
   def test_directories_multiple_dict_entries(self) -> None:
     """Dict form supports multiple namespace->path mappings."""
-    from yoker.config import AgentsConfig
-
     config = AgentsConfig(directories={"c3": "../c3/agents", "other": "/opt/other"})
     pairs = config.iter_directories()
     assert ("c3", "../c3/agents") in pairs
@@ -530,15 +503,11 @@ class TestDirectoriesNamespaceConfig:
 
   def test_directories_truthiness_list(self) -> None:
     """Non-empty list is truthy for the UI display check."""
-    from yoker.config import SkillsConfig
-
     config = SkillsConfig(directories=("/some/dir",))
     assert config.directories
 
   def test_directories_truthiness_dict(self) -> None:
     """Non-empty dict is truthy for the UI display check."""
-    from yoker.config import SkillsConfig
-
     config = SkillsConfig(directories={"c3": "/some/dir"})
     assert config.directories
 
@@ -555,8 +524,6 @@ class TestDirectoriesNamespaceConfig:
     from dacite import Config as DaciteConfig
     from dacite import from_dict
 
-    from yoker.config import AgentsConfig
-
     data = {"directories": {"c3": "../c3/agents"}}
     config = from_dict(
       data_class=AgentsConfig,
@@ -571,8 +538,6 @@ class TestDirectoriesNamespaceConfig:
     """List-form directories survive dacite from_dict as a tuple."""
     from dacite import Config as DaciteConfig
     from dacite import from_dict
-
-    from yoker.config import AgentsConfig
 
     data = {"directories": ["../c3/agents", "./agents"]}
     config = from_dict(

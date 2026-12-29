@@ -1,44 +1,18 @@
 """Integration tests for gitignore-aware search and list tools."""
 
+import functools
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import list as list_tool
 from yoker.builtin import search
-from yoker.config import Config
-from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
 
-
-def _search_spec():
-  registry = ToolRegistry()
-  return registry.register(search)
-
-
-def _search_context(config: Config | None = None) -> ToolContext:
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.search,
-    shared=config.tools_shared,
-    backends={},
-  )
-
-
-def _list_spec():
-  registry = ToolRegistry()
-  return registry.register(list_tool)
-
-
-def _list_context(config: Config | None = None) -> ToolContext:
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.list,
-    shared=config.tools_shared,
-    backends={},
-  )
+_search_spec = functools.partial(make_spec, search)
+_search_context = functools.partial(make_ctx, "search")
+_list_spec = functools.partial(make_spec, list_tool)
+_list_context = functools.partial(make_ctx, "list")
 
 
 async def _execute_search(spec, **kwargs):

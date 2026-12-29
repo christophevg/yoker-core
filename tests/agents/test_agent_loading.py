@@ -12,6 +12,9 @@ from pathlib import Path
 
 import pytest
 
+from yoker.agents import AgentDefinition, load_builtin_primary_definition
+from yoker.config import AgentsConfig, Config
+from yoker.context.factory import _session_file_path
 from yoker.core import Agent
 from yoker.session import Session
 
@@ -25,15 +28,11 @@ class TestAgentDefinitionFileValidation:
     A non-existent path is loaded directly by the Agent (no Session
     needed); the loader raises ``ValueError``.
     """
-    from yoker.config import Config
-
     with pytest.raises(ValueError):
       Agent(config=Config(), agent_path="/nonexistent/path/to/agent.md")
 
   def test_invalid_file_path_without_session_raises(self):
     """Without a Session, an unresolvable name reference raises a clear ValueError."""
-    from yoker.config import Config
-
     with pytest.raises(ValueError, match="cannot be resolved by a standalone Agent"):
       Agent(config=Config(), agent_path="/nonexistent/path/to/agent.md")
 
@@ -41,16 +40,12 @@ class TestAgentDefinitionFileValidation:
     """Test that valid file path loads successfully."""
     # Use the synthetic test fixture agent (DEC-23: examples/ moved out of core)
     agent_path = Path(__file__).parent.parent / "fixtures" / "agents" / "fixture_agent.md"
-    from yoker.config import Config
-
     agent = Agent(config=Config(), agent_path=agent_path)
     assert agent.definition is not None
     assert agent.definition.name == "file:fixture-agent"
 
   def test_config_definition_validates_file_exists(self):
     """Test that config.agents.definition validates file existence."""
-    from yoker.config import AgentsConfig, Config
-
     # Create a temp file for testing with valid frontmatter
     with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False) as f:
       f.write(
@@ -75,8 +70,6 @@ class TestAgentDefinitionFileValidation:
     Without a Session, the Agent raises "cannot be resolved by a standalone
     Agent".
     """
-    from yoker.config import AgentsConfig, Config
-
     config = Config(agents=AgentsConfig(definition="/nonexistent/agent.md"))
     with pytest.raises(ValueError, match="cannot be resolved by a standalone Agent"):
       Agent(config=config)
@@ -105,8 +98,6 @@ class TestRegistryAgentResolution:
 
   def test_bare_name_resolves_unique(self, tmp_path):
     """A bare name resolves when exactly one agent has that simple_name."""
-    from yoker.config import AgentsConfig, Config
-
     agents_dir = self._make_agents_dir(
       tmp_path,
       {
@@ -122,8 +113,6 @@ class TestRegistryAgentResolution:
 
   def test_namespaced_name_resolves_exactly(self, tmp_path):
     """A namespaced name (namespace:simple) matches the exact key."""
-    from yoker.config import AgentsConfig, Config
-
     agents_dir = self._make_agents_dir(
       tmp_path,
       {
@@ -141,8 +130,6 @@ class TestRegistryAgentResolution:
 
   def test_ambiguous_bare_name_raises(self, tmp_path):
     """A bare name matching several agents raises ValueError listing them."""
-    from yoker.config import AgentsConfig, Config
-
     # Two directories, each namespace defaults to the folder name, so two
     # agents named "writer" land in different namespaces and both load.
     agents_dir = self._make_agents_dir(
@@ -164,8 +151,6 @@ class TestRegistryAgentResolution:
 
   def test_unknown_agent_name_raises_error(self, tmp_path):
     """An unknown agent name raises ValueError."""
-    from yoker.config import AgentsConfig, Config
-
     agents_dir = self._make_agents_dir(
       tmp_path,
       {
@@ -179,8 +164,6 @@ class TestRegistryAgentResolution:
 
   def test_resolution_without_session_raises(self, tmp_path):
     """Resolving a name without a Session raises a clear ValueError."""
-    from yoker.config import AgentsConfig, Config
-
     agents_dir = self._make_agents_dir(
       tmp_path,
       {
@@ -197,9 +180,6 @@ class TestAgentDefinitionLoading:
 
   def test_agent_path_and_definition_both_provided(self):
     """Test that agent_definition takes precedence when both are provided."""
-    from yoker.agents import AgentDefinition
-    from yoker.config import Config
-
     # Create a valid agent definition
     agent_def = AgentDefinition(
       simple_name="test",
@@ -228,8 +208,6 @@ class TestBuiltinPrimaryDefinition:
 
   def test_load_builtin_primary_definition_loads_file(self):
     """The bundled file loads, parses, and carries the expected identity."""
-    from yoker.agents import load_builtin_primary_definition
-
     definition = load_builtin_primary_definition()
     assert definition.name == "yoker:primary"
     assert definition.simple_name == "primary"
@@ -239,15 +217,11 @@ class TestBuiltinPrimaryDefinition:
 
   def test_session_registry_contains_builtin_primary(self):
     """A default Session's registry contains yoker:primary."""
-    from yoker.config import Config
-
     session = Session(config=Config())
     assert "yoker:primary" in session.agents.names
 
   def test_session_primary_uses_bundled_definition(self):
     """The primary agent's definition resolves to the bundled yoker:primary."""
-    from yoker.config import Config
-
     session = Session(config=Config())
     assert session.agent.definition.name == "yoker:primary"
     assert session.agent.definition.simple_name == "primary"
@@ -260,9 +234,6 @@ class TestBuiltinPrimaryDefinition:
     existing session files (``{session_id}-primary.jsonl``) keep matching
     without migration.
     """
-    from yoker.config import Config
-    from yoker.context.factory import _session_file_path
-
     config = Config()
     session = Session(config=config)
     file_path = _session_file_path(config, "sess-abc", session._id_of(session.agent))
@@ -270,8 +241,6 @@ class TestBuiltinPrimaryDefinition:
 
   def test_user_primary_wins_over_builtin(self, tmp_path):
     """A user-configured agent named 'primary' wins; no collision crash."""
-    from yoker.config import AgentsConfig, Config
-
     agents_dir = tmp_path / "agents"
     agents_dir.mkdir()
     (agents_dir / "primary.md").write_text(
@@ -290,8 +259,6 @@ class TestBuiltinPrimaryDefinition:
 
   def test_standalone_agent_uses_bundled_prompt(self):
     """A standalone Agent without config falls back to the bundled prompt."""
-    from yoker.config import Config
-
     agent = Agent(config=Config())
     assert agent.definition.name == "yoker:primary"
     assert agent.definition.system_prompt.strip() != ""
@@ -299,7 +266,6 @@ class TestBuiltinPrimaryDefinition:
   def test_builder_default_prompt_matches_bundled_file(self):
     """yoker.agent() default prompt equals the bundled primary's prompt."""
     import yoker
-    from yoker.agents import load_builtin_primary_definition
 
     built = yoker.agent(config=yoker.Config())
     assert built.definition.system_prompt == load_builtin_primary_definition().system_prompt

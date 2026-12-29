@@ -1,33 +1,18 @@
 """Tests for list tool."""
 
+import functools
 import os
 import platform
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import list as list_tool
-from yoker.config import Config
-from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
 from yoker.tools.schema import ToolResult
 
-
-def _list_spec():
-  """Create and register the list tool."""
-  registry = ToolRegistry()
-  return registry.register(list_tool)
-
-
-def _list_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for list tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.list,
-    shared=config.tools_shared,
-    backends={},
-  )
+_list_spec = functools.partial(make_spec, list_tool)
+_list_context = functools.partial(make_ctx, "list")
 
 
 class TestListTool:

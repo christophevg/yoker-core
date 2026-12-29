@@ -2,6 +2,15 @@
 
 import pytest
 
+from yoker.config import (
+  AnthropicConfig,
+  BackendConfig,
+  Config,
+  ContextConfig,
+  OllamaConfig,
+  OpenAIConfig,
+)
+
 
 class TestCliGeneration:
   """Tests for Clevis CLI argument generation."""
@@ -12,8 +21,6 @@ class TestCliGeneration:
     This test verifies the field exists in the Config structure.
     Actual CLI generation is tested via integration tests or manual verification.
     """
-    from yoker.config import BackendConfig, Config, OpenAIConfig
-
     # Verify the provider field exists and has the right type
     config = Config()
     assert hasattr(config.backend, "provider")
@@ -30,8 +37,6 @@ class TestCliGeneration:
     metadata={'cli': False} to exclude them from CLI generation.
     """
     import dataclasses
-
-    from yoker.config import AnthropicConfig, OllamaConfig, OpenAIConfig
 
     # Check OllamaConfig
     ollama_fields = dataclasses.fields(OllamaConfig)
@@ -53,8 +58,6 @@ class TestCliGeneration:
   def test_compaction_cli_args_absent_metadata(self) -> None:
     """The compaction field is marked cli=False (TOML-only nested config)."""
     import dataclasses
-
-    from yoker.config import ContextConfig
 
     field = next(f for f in dataclasses.fields(ContextConfig) if f.name == "compaction")
     assert field.metadata.get("cli") is False, "ContextConfig.compaction should have cli=False"
@@ -94,8 +97,6 @@ class TestCliGeneration:
 
   def test_backend_provider_choices(self) -> None:
     """BackendConfig provider field accepts all three providers."""
-    from yoker.config import AnthropicConfig, BackendConfig, OllamaConfig, OpenAIConfig
-
     # Test each provider
     ollama_backend = BackendConfig(provider="ollama", ollama=OllamaConfig())
     assert ollama_backend.provider == "ollama"
@@ -110,8 +111,6 @@ class TestCliGeneration:
 
   def test_backend_config_defaults_for_all_providers(self) -> None:
     """BackendConfig() defaults work for all providers."""
-    from yoker.config import BackendConfig
-
     # Default backend is Ollama
     backend = BackendConfig()
     assert backend.provider == "ollama"

@@ -2,16 +2,11 @@
 
 import pytest
 
-from yoker.builtin import make_skill_tool
+from tests.tools.helpers import make_skill_spec
 from yoker.skills import SkillRegistry
 from yoker.skills.schema import Skill
-from yoker.tools import ToolRegistry
 
-
-def _skill_spec(skill_registry: SkillRegistry):
-  """Create and register the skill tool."""
-  registry = ToolRegistry()
-  return registry.register(make_skill_tool(skill_registry))
+_skill_spec = make_skill_spec
 
 
 class TestSkillTool:

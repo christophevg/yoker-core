@@ -4,9 +4,13 @@ from pathlib import Path
 
 import pytest
 
+from yoker.agents import AgentDefinition
+from yoker.backends.ollama import OllamaBackend
 from yoker.config import BackendConfig, Config, OllamaConfig
+from yoker.context import Persisted, SimpleContextManager
 from yoker.core import Agent
 from yoker.core.thinking import ThinkingMode
+from yoker.tools.guardrails.path import ReadPathGuardrail
 
 
 class TestAgentInitialization:
@@ -97,8 +101,6 @@ class TestAgentToolRegistry:
 
   def test_tool_registry_filtering_by_agent_definition(self) -> None:
     """Test that tool registry respects agent definition."""
-    from yoker.agents import AgentDefinition
-
     # Agent with only "read" tool
     agent_def = AgentDefinition(
       simple_name="test",
@@ -114,8 +116,6 @@ class TestAgentToolRegistry:
 
   def test_agent_definition_property(self) -> None:
     """Test that agent_definition property returns loaded definition."""
-    from yoker.agents import AgentDefinition
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",
@@ -127,8 +127,6 @@ class TestAgentToolRegistry:
 
   def test_tool_registry_case_insensitive_agent_tools(self) -> None:
     """Built-in tools are matched case-insensitively from agent definitions."""
-    from yoker.agents import AgentDefinition
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",
@@ -144,8 +142,6 @@ class TestAgentToolRegistry:
   def test_agent_warns_on_missing_tools(self) -> None:
     """Agent logs a warning when the definition requests unavailable tools."""
     from unittest.mock import patch
-
-    from yoker.agents import AgentDefinition
 
     agent_def = AgentDefinition(
       simple_name="test",
@@ -172,8 +168,6 @@ class TestAgentToolRegistry:
     construction they are recognized by name, bare or yoker:-prefixed.
     """
     from unittest.mock import patch
-
-    from yoker.agents import AgentDefinition
 
     agent_def = AgentDefinition(
       simple_name="test",
@@ -225,8 +219,6 @@ class TestAgentContext:
 
   def test_context_uses_custom_system_prompt(self) -> None:
     """Test that agent definition system prompt is used."""
-    from yoker.agents import AgentDefinition
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",
@@ -256,8 +248,6 @@ class TestAgentSecurity:
 
   def test_agent_exposes_path_guardrail_mapping(self) -> None:
     """Agent exposes schema-driven guardrail mapping including the path guardrail."""
-    from yoker.tools.guardrails.path import ReadPathGuardrail
-
     core = Agent(config=Config())
     assert hasattr(core, "_guardrails")
     assert "path_read" in core._guardrails
@@ -324,8 +314,6 @@ class TestAgentGuardrailProperty:
 
   def test_guardrail_property_returns_path_guardrail(self) -> None:
     """Test that guardrail property returns ReadPathGuardrail instance."""
-    from yoker.tools.guardrails.path import ReadPathGuardrail
-
     core = Agent(config=Config())
     assert isinstance(core.guardrail, ReadPathGuardrail)
 
@@ -388,8 +376,6 @@ class TestAgentContextManager:
 
   def test_context_manager_parameter(self) -> None:
     """Test that custom context manager is used."""
-    from yoker.context import Persisted, SimpleContextManager
-
     custom_context = Persisted(
       SimpleContextManager(),
       storage_path="tmp/custom_storage",
@@ -402,9 +388,6 @@ class TestAgentContextManager:
 
   def test_context_manager_persists_system_prompt(self) -> None:
     """Test that custom context manager receives system prompt."""
-    from yoker.agents import AgentDefinition
-    from yoker.context import Persisted, SimpleContextManager
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",
@@ -432,8 +415,6 @@ class TestAgentBackendParameter:
     """Test that Agent accepts a backend parameter."""
     from unittest.mock import patch
 
-    from yoker.backends.ollama import OllamaBackend
-
     # Create a mock backend
     config = Config()
     with patch("yoker.backends.ollama.AsyncClient"):
@@ -447,8 +428,6 @@ class TestAgentBackendParameter:
   def test_websearch_requires_api_key_and_backend(self) -> None:
     """Test that WebSearch tool is only added when API key and backend are present."""
     from unittest.mock import patch
-
-    from yoker.backends.ollama import OllamaBackend
 
     config = Config(backend=BackendConfig(ollama=OllamaConfig(api_key="test-key")))
     with patch("yoker.backends.ollama.AsyncClient"):
@@ -473,8 +452,6 @@ class TestAgentToolMatching:
 
   def test_case_insensitive_tool_matching(self) -> None:
     """Test that tool matching is case-insensitive."""
-    from yoker.agents import AgentDefinition
-
     # Agent definition with mixed-case tool names
     agent_def = AgentDefinition(
       simple_name="test",
@@ -496,8 +473,6 @@ class TestAgentToolMatching:
     both produce an agent with NO tools. ``AgentDefinition()`` (default) carries
     the ``ALL_TOOLS`` sentinel and grants all tools.
     """
-    from yoker.agents import AgentDefinition
-
     for empty_tools in (None, []):
       agent_def = AgentDefinition(
         simple_name="test",
@@ -518,8 +493,6 @@ class TestAgentBuildToolRegistry:
 
   def test_build_tool_registry_filters_by_agent_definition(self) -> None:
     """Test that tool registry is filtered by agent definition."""
-    from yoker.agents import AgentDefinition
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",
@@ -586,8 +559,6 @@ class TestAgentGuardrailPropertyTypeAnnotation:
     """Test that guardrail property has proper type annotation."""
     # Check that the property exists and has correct type annotation
     import inspect
-
-    from yoker.tools.guardrails.path import ReadPathGuardrail
 
     # Get the property descriptor
     guardrail_prop = getattr(Agent, "guardrail", None)

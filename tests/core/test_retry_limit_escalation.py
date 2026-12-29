@@ -21,6 +21,7 @@ import pytest
 
 from yoker.config import AgentConfig
 from yoker.core._processing import (
+  _TOOL_FAILURE_ESCALATION_NOTE,
   _EscalationState,
   _execute_tool_calls,
   _maybe_inject_escalation,
@@ -291,6 +292,4 @@ class TestAgentConfigValidation:
 
 def _note_with(n: int) -> str:
   """Render the escalation note for n failures (mirrors the module constant)."""
-  from yoker.core._processing import _TOOL_FAILURE_ESCALATION_NOTE
-
   return _TOOL_FAILURE_ESCALATION_NOTE.format(n=n)

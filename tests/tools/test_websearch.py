@@ -4,40 +4,27 @@ These tests verify the behavior of the websearch tool, including backend integra
 parameter validation, result formatting, and error handling.
 """
 
+import functools
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import websearch
-from yoker.config import Config, ToolsConfig, WebSearchToolConfig
-from yoker.tools import ToolRegistry
+from yoker.builtin.websearch import MAX_SNIPPET_CHARS
+from yoker.config import Config, ToolsConfig, ToolsSharedConfig, WebSearchToolConfig
+from yoker.exceptions import ValidationError
 from yoker.tools.context import ToolContext
 from yoker.tools.web.backend import WebSearchBackend
 from yoker.tools.web.guardrail import WebGuardrail, WebGuardrailConfig
 from yoker.tools.web.types import SearchResult, WebSearchError
 
-
-def _websearch_spec():
-  """Create and register the websearch tool."""
-  registry = ToolRegistry()
-  return registry.register(websearch, name="websearch")
-
-
-def _websearch_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for websearch tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.websearch,
-    shared=config.tools_shared,
-    backends={},
-  )
+_websearch_spec = functools.partial(make_spec, websearch, "websearch")
+_websearch_context = functools.partial(make_ctx, "websearch")
 
 
 def _get_ctx(backend=None) -> ToolContext | None:
   """Get ToolContext for tests that need backend."""
-  from yoker.config import ToolsSharedConfig
-
   if backend:
     return ToolContext(
       config=None,
@@ -440,7 +427,6 @@ class TestWebSearchOutputBudget:
   async def test_giant_snippet_capped(self, mock_backend: MagicMock) -> None:
     """Given a backend returning a giant snippet, when executed,
     Then the snippet is elided at MAX_SNIPPET_CHARS with a marker."""
-    from yoker.builtin.websearch import MAX_SNIPPET_CHARS
 
     mock_backend.search = AsyncMock(
       return_value=[SearchResult(title="T", url="https://x.com", snippet="y" * 5000, source="t")]
@@ -506,8 +492,6 @@ class TestWebSearchOutputBudget:
   def test_max_output_kb_defaults_to_50(self) -> None:
     """Given WebSearchToolConfig, when defaults are inspected,
     Then max_output_kb is 50 and 0 is rejected."""
-    from yoker.exceptions import ValidationError
-
     cfg = WebSearchToolConfig()
     assert cfg.max_output_kb == 50
     with pytest.raises(ValidationError):
@@ -520,8 +504,6 @@ class TestWebSearchOutputBudgetBackstop:
   def test_websearch_config_exposes_max_output_kb_for_central_gate(self) -> None:
     """Given a default Config, when the tool config is resolved by name,
     Then the gate's getattr contract finds max_output_kb."""
-    from yoker.config import ToolsConfig
-
     config = Config()
     assert config.tools.websearch.max_output_kb == 50
 

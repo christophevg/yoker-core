@@ -15,7 +15,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from yoker.agents import AgentDefinition
-from yoker.config import AgentToolConfig, Config
+from yoker.agents.loader import _namespace_tools
+from yoker.config import AgentsConfig, AgentToolConfig, Config
 from yoker.core import Agent
 from yoker.events import SessionEndEvent
 from yoker.session import Session
@@ -121,8 +122,6 @@ class TestSessionRegistryPopulationEdge:
     """A non-existent directory is warned about, not raised."""
     from dataclasses import replace
 
-    from yoker.config import AgentsConfig
-
     bogus = tmp_path / "does-not-exist"
     config = Config()
     config = replace(config, agents=AgentsConfig(directories=(str(bogus),)))
@@ -136,8 +135,6 @@ class TestSessionRegistryPopulationEdge:
   def test_load_agents_warns_on_malformed_definition(self, tmp_path) -> None:
     """A malformed agent definition file is warned about, not raised."""
     from dataclasses import replace
-
-    from yoker.config import AgentsConfig
 
     agents_dir = tmp_path / "agents"
     agents_dir.mkdir()
@@ -178,8 +175,6 @@ class TestRegisterPrimaryAgent:
   def test_primary_path_skips_spawnagent_when_disabled(self) -> None:
     """The ``agent`` tool is NOT injected when config.tools.agent.enabled is False."""
     from dataclasses import replace
-
-    from yoker.config import AgentToolConfig
 
     config = Config()
     config = replace(config, tools=replace(config.tools, agent=AgentToolConfig(enabled=False)))
@@ -362,8 +357,6 @@ class TestSessionToolsRespectToolGrants:
     frontmatter grants were namespaced to the collection namespace
     (e.g. ``c3:release_agent``) and never resolved to the injected tool.
     """
-    from yoker.agents.loader import _namespace_tools
-
     assert _namespace_tools(["agent", "send_message", "release_agent"], "c3") == [
       "yoker:agent",
       "yoker:send_message",

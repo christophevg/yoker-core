@@ -6,17 +6,17 @@ Validates the fixes for:
 Originally test_issue_fixes.py: renamed for topic clarity in the test-suite restructure (issue #1, P2).
 """
 
+from yoker.agents import AgentDefinition
+from yoker.config import Config
+from yoker.core import Agent
+from yoker.core.thinking import ThinkingMode
+
 
 class TestIssue1AgentModelOverride:
   """Issue 1: Agent model not being applied."""
 
   def test_agent_model_overrides_config(self) -> None:
     """Agent definition's model should override config's model."""
-    from yoker.agents import AgentDefinition
-    from yoker.config import Config
-    from yoker.core import Agent
-    from yoker.core.thinking import ThinkingMode
-
     config = Config()
     config_model = config.backend.ollama.model
 
@@ -37,11 +37,6 @@ class TestIssue1AgentModelOverride:
 
   def test_agent_without_model_uses_config(self) -> None:
     """Agent without model should use config's model."""
-    from yoker.agents import AgentDefinition
-    from yoker.config import Config
-    from yoker.core import Agent
-    from yoker.core.thinking import ThinkingMode
-
     config = Config()
 
     agent_def = AgentDefinition(
@@ -63,11 +58,6 @@ class TestIssue3ToolAvailability:
 
   def test_yoker_namespace_resolves_to_builtin(self) -> None:
     """yoker:read should resolve to read in tool registry."""
-    from yoker.agents import AgentDefinition
-    from yoker.config import Config
-    from yoker.core import Agent
-    from yoker.core.thinking import ThinkingMode
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test",
@@ -85,11 +75,6 @@ class TestIssue3ToolAvailability:
 
   def test_mixed_namespaces_filter_correctly(self) -> None:
     """Agent with mixed tool namespaces should filter correctly."""
-    from yoker.agents import AgentDefinition
-    from yoker.config import Config
-    from yoker.core import Agent
-    from yoker.core.thinking import ThinkingMode
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test",

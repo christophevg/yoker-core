@@ -10,6 +10,7 @@ import pytest
 
 from yoker.agents import AgentDefinition
 from yoker.config import Config, UsageConfig
+from yoker.core import Agent
 from yoker.session import Session
 from yoker.session.tools import make_stats_tool
 
@@ -316,8 +317,6 @@ class TestStatsInjection:
       # Spawn via the internal path with a patched Agent class is heavy;
       # instead verify the filter contract directly on a fresh agent:
       # inject_tools re-applies the definition filter after registration.
-      from yoker.core import Agent
-
       agent = Agent.__new__(Agent)
       # Minimal attributes the filter pass touches:
       agent.definition = AgentDefinition(simple_name="x", description="X", tools=("read",))
@@ -338,8 +337,6 @@ class TestStatsInjection:
     """An explicit tools: list that DOES include stats keeps it."""
     config = Config()
     async with Session(config=config, session_id=sid) as session:
-      from yoker.core import Agent
-
       agent = Agent.__new__(Agent)
       agent.definition = AgentDefinition(
         simple_name="z", description="Z", tools=("read", "send_message", "stats")

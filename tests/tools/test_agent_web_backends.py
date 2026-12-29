@@ -19,9 +19,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from yoker.backends.ollama import OllamaBackend
+from yoker.builtin import webfetch, websearch
 from yoker.config import BackendConfig, Config, OllamaConfig
 from yoker.core import Agent
 from yoker.core._processing import _build_tool_context
+from yoker.tools import ToolRegistry
 from yoker.tools.web.backend import OllamaWebFetchBackend, OllamaWebSearchBackend
 
 
@@ -207,9 +209,6 @@ class TestWebToolExecutionViaAgent:
     When: Building a ToolContext for websearch and executing the tool
     Then: Returns a successful ToolResult with search results
     """
-    from yoker.builtin import websearch
-    from yoker.tools import ToolRegistry
-
     mock_client = _mock_ollama_client()
     config = _ollama_config_with_api_key()
 
@@ -236,9 +235,6 @@ class TestWebToolExecutionViaAgent:
     When: Building a ToolContext for webfetch and executing the tool
     Then: Returns a successful ToolResult with fetched content
     """
-    from yoker.builtin import webfetch
-    from yoker.tools import ToolRegistry
-
     mock_client = _mock_ollama_client()
     config = _ollama_config_with_api_key()
 
@@ -263,9 +259,6 @@ class TestWebToolExecutionViaAgent:
     When: Building a ToolContext for websearch and executing the tool
     Then: Returns an error result mentioning no backend configured
     """
-    from yoker.builtin import websearch
-    from yoker.tools import ToolRegistry
-
     mock_client = _mock_ollama_client()
     config = Config(
       backend=BackendConfig(

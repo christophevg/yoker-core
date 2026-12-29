@@ -7,6 +7,7 @@ import pytest
 from clevis import _reset_factories
 
 from yoker.config import Config, get_yoker_config_with_manifest
+from yoker.exceptions import PluginError
 from yoker.plugins.file_manifest import PluginConfig, RunConfig
 
 
@@ -158,8 +159,6 @@ class TestGetYokerConfigWithManifest:
 
   def test_malformed_manifest_raises_plugin_error(self, tmp_path: Path, monkeypatch) -> None:
     """A malformed agent.toml surfaces as PluginError."""
-    from yoker.exceptions import PluginError
-
     monkeypatch.setenv("YOKER_DEV_MODE", "1")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path))

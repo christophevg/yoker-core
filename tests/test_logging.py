@@ -6,6 +6,7 @@ import pytest
 
 from yoker.config import Config, LoggingConfig
 from yoker.core import Agent
+from yoker.logging import configure_logging, is_logging_configured
 
 
 class TestLoggingConfiguredFlag:
@@ -18,14 +19,10 @@ class TestLoggingConfiguredFlag:
 
   def test_is_logging_configured_false_initially(self):
     """is_logging_configured should return False before configure_logging runs."""
-    from yoker.logging import is_logging_configured
-
     assert is_logging_configured() is False
 
   def test_configure_logging_sets_configured_flag(self):
     """configure_logging should set the configured flag."""
-    from yoker.logging import configure_logging, is_logging_configured
-
     with patch("yoker.logging.structlog.configure"):
       with patch("yoker.logging.logging.basicConfig"):
         config = LoggingConfig(level="WARNING")
@@ -67,8 +64,6 @@ class TestMainLoggingSetup:
 
   def test_agent_disables_console_logging_from_cli(self):
     """CLI-launched Agent should configure logging with console disabled."""
-    from yoker.core import Agent
-
     config = Config(logging=LoggingConfig(level="DEBUG", format="json", file="/tmp/yoker.log"))
 
     with patch("yoker.core.configure_logging") as mock_configure:
@@ -81,8 +76,6 @@ class TestMainLoggingSetup:
 
   def test_agent_disables_console_logging_without_file(self):
     """CLI-launched Agent should pass None for log_file when not configured."""
-    from yoker.core import Agent
-
     config = Config(logging=LoggingConfig(level="WARNING"))
 
     with patch("yoker.core.configure_logging") as mock_configure:

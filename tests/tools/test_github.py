@@ -7,6 +7,7 @@ Windows platform gate, and the flat ``content_metadata`` shape consumed by
 ``core/_processing.py``.
 """
 
+import functools
 import json
 import sys
 from typing import Any
@@ -14,10 +15,11 @@ from typing import Any
 import pytest
 from pytest_mock import MockerFixture
 
+from tests.tools.helpers import make_spec
 from yoker.builtin import github
 from yoker.config import GitHubToolConfig, ToolsSharedConfig
 from yoker.exceptions import ValidationError
-from yoker.tools import ToolRegistry
+from yoker.tools.command_runner import CommandNotFound as _CommandNotFound
 from yoker.tools.context import ToolContext
 
 github_module = sys.modules["yoker.builtin.github"]
@@ -25,8 +27,10 @@ github_module = sys.modules["yoker.builtin.github"]
 
 def _register():
   """Register the github tool and return its spec."""
-  registry = ToolRegistry()
-  return registry.register(github, name="github")
+  return _github_spec()
+
+
+_github_spec = functools.partial(make_spec, github, "github")
 
 
 def _ctx(config: GitHubToolConfig | None = None) -> ToolContext:
@@ -2470,8 +2474,6 @@ class TestGithubErrorMapping:
 
   @pytest.mark.asyncio
   async def test_gh_not_installed(self, mocker: MockerFixture) -> None:
-    from yoker.tools.command_runner import CommandNotFound as _CommandNotFound
-
     _mock_popen(mocker, exc=_CommandNotFound("Executable not found: gh"))
 
     result = await github(operation="repo_view", ctx=_ctx())
