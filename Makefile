@@ -10,7 +10,7 @@ endif
 UV_ARGS += --with-editable examples/plugins/demo
 -include ~/.yoker/Makefile
 
-.PHONY: env-dev env-run install-pythons test test-cov test-all test-file test-one format lint typecheck check run docs docs-view build publish publish-test pre-publish clean clean-all clean-sessions help demo demos
+.PHONY: env-dev env-run install-pythons test test-v test-cov test-all test-file test-one format lint typecheck check run docs docs-view build publish publish-test pre-publish clean clean-all clean-sessions help demo demos
 
 yoker:
 	uv run yoker
@@ -29,6 +29,9 @@ install-pythons: ## Install Python 3.11, 3.12, 3.13, 3.14
 ## Testing
 
 test: env-dev ## Run tests (usage: make test / optional: TEST=file|file:test_name)
+	uv run pytest $(TEST)
+
+test-v: env-dev ## Run tests verbosely (usage: make test-v / optional: TEST=file|file:test_name)
 	uv run pytest -v $(TEST)
 
 test-cov: env-dev ## Run tests with coverage
