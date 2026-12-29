@@ -23,7 +23,11 @@ from pathlib import Path
 import pytest
 
 from yoker.config import Config, PermissionsConfig
-from yoker.tools.guardrails.path import ReadPathGuardrail, WritePathGuardrail
+from yoker.tools.guardrails.path import (
+  ReadPathGuardrail,
+  WritePathGuardrail,
+  _glob_to_regex,
+)
 
 
 class TestPathTraversalAttacks:
@@ -266,8 +270,6 @@ class TestGlobToRegexSemantics:
 
   @staticmethod
   def _matcher(pattern: str):
-    from yoker.tools.guardrails.path import _glob_to_regex
-
     return _glob_to_regex(pattern).match
 
   def test_double_star_slash_matches_root_level(self) -> None:

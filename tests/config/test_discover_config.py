@@ -6,7 +6,10 @@ from unittest.mock import patch
 import pytest
 from clevis import SecurityAction, get_config
 
+from yoker.agents import AgentDefinition
 from yoker.config import AgentsConfig, Config
+from yoker.core import Agent
+from yoker.session import Session
 
 
 class TestClevisIntegration:
@@ -55,8 +58,6 @@ class TestAgentDefinitionResolution:
     self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     """Test that Agent loads agent definition from config."""
-    from yoker.core import Agent
-
     # Create agent definition file
     agents_dir = tmp_path / "agents"
     agents_dir.mkdir()
@@ -132,7 +133,6 @@ definition = "./agents/missing.md"
       # _resolve_definition, which raises a ValueError with a "could not be
       # resolved" message when the configured reference is neither a file path
       # nor a registered agent.
-      from yoker.session import Session
 
       with pytest.raises(ValueError, match=r"could not be resolved"):
         Session(config=config)
@@ -141,9 +141,6 @@ definition = "./agents/missing.md"
     self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     """Test that explicit agent_definition parameter overrides config."""
-    from yoker.agents import AgentDefinition
-    from yoker.core import Agent
-
     # Create config file with agent definition
     config_file = tmp_path / "yoker.toml"
     config_file.write_text(
@@ -184,8 +181,6 @@ definition = "./agents/researcher.md"
     self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     """Test that explicit agent_path parameter overrides config."""
-    from yoker.core import Agent
-
     # Create agent definition files
     agents_dir = tmp_path / "agents"
     agents_dir.mkdir()

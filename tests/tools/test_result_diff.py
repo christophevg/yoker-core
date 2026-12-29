@@ -10,35 +10,19 @@ so the model can verify the change without a read-after-write round trip.
 - content_metadata (the UI channel) is unaffected.
 """
 
+import functools
+
 import pytest
 
+from tests.tools.helpers import make_ctx as _make_shared_ctx
 from yoker.builtin.update import _append_result_diff, update
 from yoker.builtin.write import _build_write_result_message, write
-from yoker.tools.context import ToolContext
+from yoker.config import Config, ToolsConfig, WriteToolConfig
 
-
-def make_ctx() -> ToolContext:
-  """Build a real ToolContext with default config."""
-  from yoker.config import Config
-
-  config = Config()
-  return ToolContext(
-    config=config.tools.update,
-    shared=config.tools_shared,
-    backends={},
-  )
-
-
-def make_write_ctx() -> ToolContext:
-  """Build a ToolContext with allow_overwrite enabled for write tests."""
-  from yoker.config import Config, ToolsConfig, WriteToolConfig
-
-  config = Config(tools=ToolsConfig(write=WriteToolConfig(allow_overwrite=True)))
-  return ToolContext(
-    config=config.tools.write,
-    shared=config.tools_shared,
-    backends={},
-  )
+make_ctx = functools.partial(_make_shared_ctx, "update")
+make_write_ctx = functools.partial(
+  _make_shared_ctx, "write", Config(tools=ToolsConfig(write=WriteToolConfig(allow_overwrite=True)))
+)
 
 
 # ---------------------------------------------------------------------------

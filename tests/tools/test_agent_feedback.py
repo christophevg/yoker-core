@@ -11,51 +11,25 @@ Covers the changes accepted from the agent-friction report:
   ``include_binaries=True`` opt-in.
 """
 
+import functools
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import search, update, write
 from yoker.config import Config, ToolsConfig, UpdateToolConfig, WriteToolConfig
-from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
 
-
-def _update_context() -> ToolContext:
-  config = Config(
-    tools=ToolsConfig(
-      update=UpdateToolConfig(),
-      write=WriteToolConfig(allow_overwrite=True),
-    )
-  )
-  return ToolContext(
-    config=config.tools.update,
-    shared=config.tools_shared,
-    backends={},
-  )
-
-
-def _write_context() -> ToolContext:
-  config = Config(tools=ToolsConfig(write=WriteToolConfig(allow_overwrite=True)))
-  return ToolContext(
-    config=config.tools.write,
-    shared=config.tools_shared,
-    backends={},
-  )
-
-
-def _search_spec():
-  registry = ToolRegistry()
-  return registry.register(search)
-
-
-def _search_context() -> ToolContext:
-  config = Config()
-  return ToolContext(
-    config=config.tools.search,
-    shared=config.tools_shared,
-    backends={},
-  )
+_update_context = functools.partial(
+  make_ctx,
+  "update",
+  Config(tools=ToolsConfig(update=UpdateToolConfig(), write=WriteToolConfig(allow_overwrite=True))),
+)
+_write_context = functools.partial(
+  make_ctx, "write", Config(tools=ToolsConfig(write=WriteToolConfig(allow_overwrite=True)))
+)
+_search_spec = functools.partial(make_spec, search)
+_search_context = functools.partial(make_ctx, "search")
 
 
 class TestUpdateNoOpDistinction:

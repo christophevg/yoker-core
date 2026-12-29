@@ -17,6 +17,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from yoker.core._processing import _run_tool
 from yoker.tools.annotations import Text
 from yoker.tools.registry import ToolRegistry
 from yoker.tools.schema import ToolResult, build_tool_spec
@@ -94,8 +95,6 @@ class TestRunToolBareNameDispatch:
   @pytest.mark.asyncio
   async def test_bare_name_resolves_and_executes(self) -> None:
     """Bare name dispatched as if the namespaced name was used."""
-    from yoker.core._processing import _run_tool
-
     registry = ToolRegistry()
     registry.register_all([_make_tool("list")], namespace="yoker")
     agent = self._make_agent(registry)
@@ -109,8 +108,6 @@ class TestRunToolBareNameDispatch:
   @pytest.mark.asyncio
   async def test_namespaced_name_still_works_exact(self) -> None:
     """The normal path — exact key — is unchanged."""
-    from yoker.core._processing import _run_tool
-
     registry = ToolRegistry()
     registry.register_all([_make_tool("list")], namespace="yoker")
     agent = self._make_agent(registry)
@@ -123,8 +120,6 @@ class TestRunToolBareNameDispatch:
   @pytest.mark.asyncio
   async def test_ambiguous_bare_name_errors_with_candidates(self) -> None:
     """Ambiguity surfaces as a tool error listing the full names."""
-    from yoker.core._processing import _run_tool
-
     registry = ToolRegistry()
     registry.register_all([_make_tool("list")], namespace="yoker")
     registry.register_all([_make_tool("list", namespace="plugin_x")], namespace="plugin_x")
@@ -141,8 +136,6 @@ class TestRunToolBareNameDispatch:
   @pytest.mark.asyncio
   async def test_unknown_tool_error_lists_available_tools(self) -> None:
     """Not-found error now includes the available tool names for self-correction."""
-    from yoker.core._processing import _run_tool
-
     registry = ToolRegistry()
     registry.register_all([_make_tool("list")], namespace="yoker")
     agent = self._make_agent(registry)
@@ -161,8 +154,6 @@ class TestRunToolBareNameDispatch:
     _execute_single_tool_call, so by _run_tool the name is already
     canonical (``yoker:list``). This test pins the canonical path end-to-end
     from the schema-format name through the conversion helper's logic."""
-    from yoker.core._processing import _run_tool
-
     registry = ToolRegistry()
     registry.register_all([_make_tool("list")], namespace="yoker")
     agent = self._make_agent(registry)

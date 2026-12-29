@@ -1,5 +1,7 @@
 """Tests for tool enabled flag enforcement."""
 
+from yoker.agents import AgentDefinition
+from yoker.backends.ollama import OllamaBackend
 from yoker.config import (
   BackendConfig,
   Config,
@@ -162,8 +164,6 @@ class TestAgentDefinitionAndEnabledFlag:
 
   def test_agent_definition_respects_enabled_flag(self) -> None:
     """Test that agent definition filtering still respects enabled flag."""
-    from yoker.agents import AgentDefinition
-
     # Agent requests read and write tools
     agent_def = AgentDefinition(
       simple_name="test",
@@ -183,8 +183,6 @@ class TestAgentDefinitionAndEnabledFlag:
 
   def test_agent_definition_with_all_tools_disabled(self) -> None:
     """Test agent definition when all requested tools are disabled."""
-    from yoker.agents import AgentDefinition
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",
@@ -231,8 +229,6 @@ class TestWebToolsEnabledFlag:
     """Test that websearch respects enabled flag even with API key."""
     from unittest.mock import MagicMock, patch
 
-    from yoker.backends.ollama import OllamaBackend
-
     mock_client = MagicMock()
     config = Config(
       backend=BackendConfig(ollama=OllamaConfig(api_key="test-key")),
@@ -249,8 +245,6 @@ class TestWebToolsEnabledFlag:
   def test_webfetch_disabled_flag(self) -> None:
     """Test that webfetch respects enabled flag even with API key."""
     from unittest.mock import MagicMock, patch
-
-    from yoker.backends.ollama import OllamaBackend
 
     mock_client = MagicMock()
     config = Config(

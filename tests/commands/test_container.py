@@ -13,6 +13,7 @@ from yoker.commands.container import (
   _build_ignore_file,
   _extract_sha_from_trust_key,
   _source_build_steps,
+  _validate_base_image,
   _validate_source_string,
   main,
 )
@@ -70,32 +71,22 @@ class TestValidateBaseImage:
   """base_image validation against whitespace/newlines (L3 — Dockerfile injection)."""
 
   def test_clean_image_accepted(self) -> None:
-    from yoker.commands.container import _validate_base_image
-
     _validate_base_image("python:3.12-slim")  # should not raise
 
   def test_clean_image_with_tag_accepted(self) -> None:
-    from yoker.commands.container import _validate_base_image
-
     _validate_base_image("registry.example.com/my/img:latest")
 
   def test_newline_rejected(self) -> None:
-    from yoker.commands.container import _validate_base_image
-
     with pytest.raises(SystemExit) as exc:
       _validate_base_image("python:3.12-slim\nUSER root")
     assert exc.value.code == 1
 
   def test_space_rejected(self) -> None:
-    from yoker.commands.container import _validate_base_image
-
     with pytest.raises(SystemExit) as exc:
       _validate_base_image("python 3.12")
     assert exc.value.code == 1
 
   def test_tab_rejected(self) -> None:
-    from yoker.commands.container import _validate_base_image
-
     with pytest.raises(SystemExit) as exc:
       _validate_base_image("python\t3.12")
     assert exc.value.code == 1

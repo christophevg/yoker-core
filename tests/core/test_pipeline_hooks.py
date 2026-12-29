@@ -26,9 +26,20 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from yoker.config import Config, HooksConfig, PluginsConfig
+from yoker.config import (
+  CompactionConfig,
+  Config,
+  CutoffConfig,
+  ForceStubToolResultsConfig,
+  HooksConfig,
+  PluginsConfig,
+  PruneThinkingConfig,
+  PruneToolResultsConfig,
+)
+from yoker.context import BaseContextManager
 from yoker.core.hooks import (
   CONTRIBUTION_ROLES,
+  PipelineHook,
   apply_contribution_gate,
   collect_hook_contributions,
   emit_turn_end_hooks,
@@ -494,7 +505,6 @@ class TestConfigAndLoaderPlumbing:
 
   def test_pipeline_hook_reexported_from_plugins(self):
     import yoker.plugins
-    from yoker.core.hooks import PipelineHook
 
     assert yoker.plugins.PipelineHook is PipelineHook
     assert "PipelineHook" in yoker.plugins.__all__
@@ -745,6 +755,7 @@ class TestSpawnedAgentsOwnInstances:
 
 from typing import Any as _Any  # noqa: E402
 
+from yoker.backends import ChatChunk, ChatChunkEvent, ToolCallDelta, UsageStats  # noqa: E402
 from yoker.core._processing import (  # noqa: E402
   _capture_calibration,
   _capture_usage,
@@ -754,10 +765,14 @@ from yoker.core._processing import (  # noqa: E402
 from yoker.events import (  # noqa: E402
   ContextOverflowEvent,
   EventType,
+  HookAppliedEvent,
   deserialize_event,
   serialize_event,
 )
 from yoker.events.session_event import SessionEvent  # noqa: E402
+from yoker.tools.annotations import Text  # noqa: E402
+from yoker.tools.registry import ToolRegistry  # noqa: E402
+from yoker.tools.schema import ToolResult, build_tool_spec  # noqa: E402
 
 
 def _msg(role: str, content: str, **extra: _Any) -> dict[str, _Any]:
@@ -768,8 +783,6 @@ def _msg(role: str, content: str, **extra: _Any) -> dict[str, _Any]:
 
 def _content_chunks(text: str = "ok"):
   """Minimal content-stream chunk list: CONTENT_START → DELTA → STOP → USAGE → DONE."""
-  from yoker.backends import ChatChunk, ChatChunkEvent, UsageStats
-
   return [
     ChatChunk(event=ChatChunkEvent.CONTENT_START, index=0),
     ChatChunk(event=ChatChunkEvent.CONTENT_DELTA, index=0, text=text),
@@ -781,8 +794,6 @@ def _content_chunks(text: str = "ok"):
 
 def _tool_call_chunks(call_id: str, name: str = "echo"):
   """Minimal tool-call chunk list (pattern from test_content_emission.py)."""
-  from yoker.backends import ChatChunk, ChatChunkEvent, ToolCallDelta, UsageStats
-
   delta = ToolCallDelta(index=0, id=call_id, name=name, arguments_delta=None)
   return [
     ChatChunk(event=ChatChunkEvent.TOOL_CALL_START, index=0, tool_call=delta),
@@ -802,10 +813,6 @@ def _register_echo_tool():
   from test_tool_args_hook.py)."""
   from typing import Annotated
 
-  from yoker.tools.annotations import Text
-  from yoker.tools.registry import ToolRegistry
-  from yoker.tools.schema import ToolResult, build_tool_spec
-
   async def echo(context, message: Annotated[str, Text("Message")]) -> ToolResult:
     """Echo the message back."""
     return ToolResult(success=True, result=message)
@@ -817,9 +824,6 @@ def _register_echo_tool():
 
 def _make_seam_agent(config, backend, **extra):
   """Build a real Agent wired to the fake backend (mirrors test_tool_args_hook)."""
-  from yoker.core import Agent
-  from yoker.core.thinking import ThinkingMode
-
   return Agent(
     config=config,
     thinking_mode=ThinkingMode.OFF,
@@ -876,15 +880,6 @@ def _overflow_agent(
   compact_ratio: float = 1.0,
 ) -> MagicMock:
   """Harness for _manage_context_overflow (mirrors test_context_overflow_detection)."""
-  from yoker.config import (
-    CompactionConfig,
-    CutoffConfig,
-    ForceStubToolResultsConfig,
-    PruneThinkingConfig,
-    PruneToolResultsConfig,
-  )
-  from yoker.context import BaseContextManager
-
   cm = BaseContextManager()
   cm._messages = list(messages)
   cm.strip_thinking_in_view = True
@@ -1130,8 +1125,6 @@ class TestHookAppliedEvent:
   """§6.7: event envelope, audit contract, serialize/deserialize round-trip."""
 
   def test_serialize_deserialize_round_trip(self) -> None:
-    from yoker.events import HookAppliedEvent
-
     event = HookAppliedEvent(
       type=EventType.HOOK_APPLIED,
       contributions=[
@@ -1147,8 +1140,6 @@ class TestHookAppliedEvent:
     assert restored.contributions == event.contributions
 
   def test_session_envelope_round_trip(self) -> None:
-    from yoker.events import HookAppliedEvent
-
     inner = HookAppliedEvent(
       type=EventType.HOOK_APPLIED,
       contributions=[{"plugin": "p", "ephemeral": True, "content": "c", "outcome": "allowed"}],
@@ -1221,8 +1212,6 @@ class TestCalibrationPurity:
   """§6.10 (M.8 capture): ephemeral blocks never poison _context_fixed_tokens."""
 
   def _agent_with_context(self, messages: list[dict[str, _Any]]) -> MagicMock:
-    from yoker.context import BaseContextManager
-
     agent = MagicMock()
     agent._context_fixed_tokens = None
     agent._context_ratio = 1.0

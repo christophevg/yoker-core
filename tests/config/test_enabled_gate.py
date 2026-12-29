@@ -15,7 +15,10 @@ from unittest.mock import patch
 
 import pytest
 
+from yoker.api import _check_enabled
 from yoker.config import Config
+from yoker.config.loader import check_enabled
+from yoker.core import Agent
 from yoker.exceptions import ConfigurationError
 
 
@@ -35,8 +38,6 @@ class TestCheckEnabledCLIGate:
   """config.loader.check_enabled aborts when enabled is False (non-dev mode)."""
 
   def test_aborts_when_disabled(self) -> None:
-    from yoker.config.loader import check_enabled
-
     config = Config(enabled=False)
     clean_env = {
       k: v for k, v in os.environ.items() if k not in ("YOKER_DEV_MODE", "PYTEST_CURRENT_TEST")
@@ -47,15 +48,11 @@ class TestCheckEnabledCLIGate:
     assert exc_info.value.code == 1
 
   def test_passes_when_enabled(self) -> None:
-    from yoker.config.loader import check_enabled
-
     config = Config(enabled=True)
     # Should not raise
     check_enabled(config)
 
   def test_bypassed_in_dev_mode(self) -> None:
-    from yoker.config.loader import check_enabled
-
     config = Config(enabled=False)
     with patch.dict(os.environ, {"YOKER_DEV_MODE": "1"}):
       # Should not raise
@@ -63,8 +60,6 @@ class TestCheckEnabledCLIGate:
 
   def test_bypassed_under_pytest(self) -> None:
     """PYTEST_CURRENT_TEST is set during test runs, so the gate is bypassed."""
-    from yoker.config.loader import check_enabled
-
     config = Config(enabled=False)
     # PYTEST_CURRENT_TEST is already set by pytest, so this should not raise.
     # But let's be explicit.
@@ -76,8 +71,6 @@ class TestCheckEnabledAPIGate:
   """api._check_enabled raises ConfigurationError when enabled is False."""
 
   def test_raises_when_disabled(self) -> None:
-    from yoker.api import _check_enabled
-
     config = Config(enabled=False)
     # Clear dev/test env vars to test the real gate
     clean_env = {
@@ -88,21 +81,15 @@ class TestCheckEnabledAPIGate:
         _check_enabled(config)
 
   def test_passes_when_enabled(self) -> None:
-    from yoker.api import _check_enabled
-
     config = Config(enabled=True)
     # Should not raise regardless of env
     _check_enabled(config)
 
   def test_passes_when_config_is_none(self) -> None:
-    from yoker.api import _check_enabled
-
     # None config means deferred to Agent constructor
     _check_enabled(None)
 
   def test_bypassed_in_dev_mode(self) -> None:
-    from yoker.api import _check_enabled
-
     config = Config(enabled=False)
     with patch.dict(os.environ, {"YOKER_DEV_MODE": "1"}):
       _check_enabled(config)
@@ -112,8 +99,6 @@ class TestAgentConstructorGate:
   """Agent.__init__ raises ConfigurationError when enabled is False (non-dev)."""
 
   def test_raises_when_disabled(self) -> None:
-    from yoker.core import Agent
-
     config = Config(enabled=False)
     clean_env = {
       k: v for k, v in os.environ.items() if k not in ("YOKER_DEV_MODE", "PYTEST_CURRENT_TEST")
@@ -123,8 +108,6 @@ class TestAgentConstructorGate:
         Agent(config=config)
 
   def test_passes_when_enabled(self) -> None:
-    from yoker.core import Agent
-
     config = Config(enabled=True)
     # Should not raise the enabled gate (may fail later for other reasons,
     # but not with ConfigurationError about "enabled")
@@ -138,8 +121,6 @@ class TestAgentConstructorGate:
       pass
 
   def test_bypassed_in_dev_mode(self) -> None:
-    from yoker.core import Agent
-
     config = Config(enabled=False)
     with patch.dict(os.environ, {"YOKER_DEV_MODE": "1"}):
       try:

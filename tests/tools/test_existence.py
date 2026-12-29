@@ -1,5 +1,6 @@
 """Tests for the existence tool implementation."""
 
+import functools
 import sys
 from pathlib import Path
 from typing import Any
@@ -7,31 +8,16 @@ from typing import Any
 import pytest
 from pytest_mock import MockerFixture
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import existence
 from yoker.config import Config, PermissionsConfig
-from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
 from yoker.tools.guardrails.path import ReadPathGuardrail
 
 # Import the actual module (not the function exported in __init__.py)
 existence_module = sys.modules["yoker.builtin.existence"]
 
-
-def _existence_spec():
-  """Create and register the existence tool."""
-  registry = ToolRegistry()
-  return registry.register(existence)
-
-
-def _existence_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for existence tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.existence,
-    shared=config.tools_shared,
-    backends={},
-  )
+_existence_spec = functools.partial(make_spec, existence)
+_existence_context = functools.partial(make_ctx, "existence")
 
 
 class TestExistenceToolSchema:

@@ -7,29 +7,27 @@ validates the ReadPathGuardrail decisions that the Agent would apply
 before calling the read tool.
 """
 
+import functools
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_spec
 from yoker.builtin import read
 from yoker.config import (
   Config,
   PermissionsConfig,
+  ToolConfig,
+  ToolsSharedConfig,
 )
-from yoker.tools import ToolContext, ToolRegistry
+from yoker.tools import ToolContext
 from yoker.tools.guardrails.path import ReadPathGuardrail
 
-
-def _read_spec():
-  """Create and register the read tool."""
-  registry = ToolRegistry()
-  return registry.register(read)
+_read_spec = functools.partial(make_spec, read)
 
 
 def _mock_ctx() -> ToolContext:
   """Create a mock ToolContext for testing."""
-  from yoker.config import ToolConfig, ToolsSharedConfig
-
   return ToolContext(
     config=ToolConfig(),
     shared=ToolsSharedConfig(),

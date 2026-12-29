@@ -8,7 +8,7 @@ from yoker.config import (
   Config,
   PermissionsConfig,
 )
-from yoker.tools.guardrails.path import WritePathGuardrail
+from yoker.tools.guardrails.path import ReadPathGuardrail, WritePathGuardrail
 
 # Every default blocked_write_paths entry, with a representative path for each.
 # Representative paths are nested on purpose — regression for the bare-pattern
@@ -180,8 +180,6 @@ class TestBlockedWritePathsReadNotChecked:
     target = tmp_path / "Makefile"
     target.write_text("all:")
     config = Config(permissions=PermissionsConfig(filesystem_paths=(str(tmp_path),)))
-    from yoker.tools.guardrails.path import ReadPathGuardrail
-
     guardrail = ReadPathGuardrail(config)
     result = guardrail.validate("read", {"path": str(target)})
     assert result.valid is True

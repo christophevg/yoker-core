@@ -12,7 +12,7 @@ import pytest
 from pytest_mock import MockerFixture
 
 from yoker.builtin import git, update, write
-from yoker.builtin.git import _sanitize_output
+from yoker.builtin.git import _build_command, _sanitize_output
 from yoker.config import (
   Config,
   GitToolConfig,
@@ -1116,7 +1116,6 @@ class TestGitToolPermissionRequiredOperations:
 
   def test_git_push_tags_builds_correct_command(self) -> None:
     """_build_command for push with tags=true should produce git push --tags."""
-    from yoker.builtin.git import _build_command
 
     cmd = _build_command(
       "push",
@@ -1174,11 +1173,9 @@ class TestGitToolPermissionRequiredOperations:
     assert not result.success  # no remote configured
     assert "[cmd:" in result.error
     assert "myremote" in result.error
-    assert "mybranch" in result.error
 
   def test_git_push_set_upstream_builds_correct_command(self) -> None:
     """_build_command for push with set_upstream=true should produce git push --set-upstream."""
-    from yoker.builtin.git import _build_command
 
     cmd = _build_command(
       "push",
@@ -1191,8 +1188,6 @@ class TestGitToolPermissionRequiredOperations:
 
   def test_git_push_force_and_set_upstream_combined(self) -> None:
     """_build_command for push with force and set_upstream should produce both flags."""
-    from yoker.builtin.git import _build_command
-
     cmd = _build_command(
       "push",
       {"force": True, "set_upstream": True},

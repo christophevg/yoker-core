@@ -1,36 +1,23 @@
 """Tests for search tool implementation."""
 
+import functools
 import inspect
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import search
 from yoker.builtin.search import (
   ABSOLUTE_MAX_RESULTS,
 )
 from yoker.config import Config, PermissionsConfig, SearchToolConfig, ToolsConfig
-from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
+from yoker.exceptions import ValidationError
 from yoker.tools.guardrails.path import ReadPathGuardrail
 from yoker.tools.schema import ToolResult
 
-
-def _search_spec():
-  """Create and register the search tool."""
-  registry = ToolRegistry()
-  return registry.register(search)
-
-
-def _search_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for search tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.search,
-    shared=config.tools_shared,
-    backends={},
-  )
+_search_spec = functools.partial(make_spec, search)
+_search_context = functools.partial(make_ctx, "search")
 
 
 async def _execute_tool(spec, **kwargs):
@@ -1890,8 +1877,6 @@ class TestSearchToolOutputBudget:
 
   def test_max_output_kb_defaults_to_50(self) -> None:
     """SearchToolConfig exposes max_output_kb=50 and validates it."""
-    from yoker.exceptions import ValidationError
-
     cfg = SearchToolConfig()
     assert cfg.max_output_kb == 50
     with pytest.raises(ValidationError):

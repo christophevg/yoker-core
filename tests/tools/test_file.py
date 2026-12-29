@@ -1,31 +1,17 @@
 """Tests for the file tool implementation."""
 
+import functools
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import file
 from yoker.config import Config, PermissionsConfig
-from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
 from yoker.tools.guardrails.path import WritePathGuardrail
 
-
-def _file_spec():
-  """Create and register the file tool."""
-  registry = ToolRegistry()
-  return registry.register(file)
-
-
-def _file_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for file tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.file,
-    shared=config.tools_shared,
-    backends={},
-  )
+_file_spec = functools.partial(make_spec, file)
+_file_context = functools.partial(make_ctx, "file")
 
 
 class TestFileToolSchema:

@@ -3,10 +3,12 @@
 Task: 1.5.5 - Show Write/Update Tool Content in CLI
 """
 
+import functools
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import write
 from yoker.builtin.write import _is_binary, _truncate_content
 from yoker.config import (
@@ -16,25 +18,9 @@ from yoker.config import (
   ToolsSharedConfig,
   WriteToolConfig,
 )
-from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
 
-
-def _write_spec():
-  """Create and register the write tool."""
-  registry = ToolRegistry()
-  return registry.register(write, name="write")
-
-
-def _get_ctx(config: Config | None = None) -> ToolContext:
-  """Get ToolContext for tests that need config."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.write,
-    shared=config.tools_shared,
-    backends={},
-  )
+_write_spec = functools.partial(make_spec, write, "write")
+_get_ctx = functools.partial(make_ctx, "write")
 
 
 class TestWriteToolContentMetadataEmission:

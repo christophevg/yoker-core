@@ -3,10 +3,12 @@
 Task: 1.5.5 - Show Write/Update Tool Content in CLI
 """
 
+import functools
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import update
 from yoker.builtin.update import _truncate_diff
 from yoker.config import (
@@ -14,36 +16,10 @@ from yoker.config import (
   ContentDisplayConfig,
   ToolsSharedConfig,
 )
-from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
 
-
-def _update_spec():
-  """Create and register the update tool."""
-  registry = ToolRegistry()
-  return registry.register(update, name="update")
-
-
-def _update_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for update tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.update,
-    shared=config.tools_shared,
-    backends={},
-  )
-
-
-def _get_ctx(config: Config | None = None) -> ToolContext:
-  """Get ToolContext for tests that need config."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.update,
-    shared=config.tools_shared,
-    backends={},
-  )
+_update_spec = functools.partial(make_spec, update, "update")
+_update_context = functools.partial(make_ctx, "update")
+_get_ctx = functools.partial(make_ctx, "update")
 
 
 class TestUpdateToolReplaceOperation:

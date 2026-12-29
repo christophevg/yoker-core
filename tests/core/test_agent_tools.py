@@ -22,8 +22,9 @@ from unittest.mock import patch
 
 import pytest
 
-from yoker.agents import AgentDefinition, load_agent_definition
+from yoker.agents import AgentDefinition, load_agent_definition, loader
 from yoker.agents.schema import ALL_TOOLS
+from yoker.agents.schema import AgentDefinition as AD
 from yoker.agents.validator import validate_agent_definition
 from yoker.config import Config
 from yoker.core import Agent
@@ -240,16 +241,12 @@ class TestDocstringAgreement:
 
   def test_schema_tools_field_documents_unspecified(self) -> None:
     """AgentDefinition.tools field docstring mentions ALL_TOOLS sentinel semantics."""
-    from yoker.agents.schema import AgentDefinition as AD
-
     doc = AD.__doc__ or ""
     assert "ALL_TOOLS" in doc
     assert "all config-enabled tools" in doc or "all tools" in doc.lower()
 
   def test_loader_handles_present_vs_missing_keys(self) -> None:
     """Loader docstring/comments distinguish missing key from present-null."""
-    from yoker.agents import loader
-
     src = inspect.getsource(loader.parse_agent_definition)
     assert '"tools" not in frontmatter' in src
     assert "agent_tools_explicit_null_treated_as_empty" in src

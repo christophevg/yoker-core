@@ -17,6 +17,7 @@ name can coexist under different namespaces.
 
 import pytest
 
+from yoker.agents import AgentDefinition, AgentRegistry
 from yoker.builtin import list, read
 from yoker.config import Config
 from yoker.plugins import PluginComponents
@@ -214,7 +215,6 @@ class TestAgentRegistryNamespacing:
 
   def test_register_with_namespace_preserves_attributes(self):
     """Registering under a namespace names the agent and preserves attrs."""
-    from yoker.agents import AgentDefinition, AgentRegistry
 
     original = AgentDefinition(
       simple_name="test-agent",

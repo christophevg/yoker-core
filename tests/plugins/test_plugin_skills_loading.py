@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 from yoker.plugins.loader import _load_manifest_skills, load_plugin
+from yoker.skills.schema import Skill
 
 
 def test_plugin_skills_are_loaded():
@@ -88,8 +89,6 @@ def test_plugin_skills_inline():
   """Test that inline skills from manifest are loaded."""
   from types import SimpleNamespace
 
-  from yoker.skills.schema import Skill
-
   # Create a manifest with inline skills only (no skills_dir)
   inline_skill = Skill(
     simple_name="inline_skill",
@@ -116,8 +115,6 @@ def test_plugin_skills_combined():
   """Test that inline skills and discovered skills are combined."""
   from pathlib import Path
   from types import SimpleNamespace
-
-  from yoker.skills.schema import Skill
 
   # Create a manifest with both inline skills and skills_dir
   inline_skill = Skill(

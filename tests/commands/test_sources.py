@@ -19,6 +19,7 @@ import pytest
 
 from yoker.exceptions import PluginError
 from yoker.sources import (
+  _MAX_ZIP_ENTRIES,
   LoadedSource,
   ResolvedSource,
   _detect_kind,
@@ -402,7 +403,6 @@ class TestResolveZip:
 
   def test_too_many_entries_rejected(self, tmp_path: Path) -> None:
     """A zip with more than _MAX_ZIP_ENTRIES entries is rejected."""
-    from yoker.sources import _MAX_ZIP_ENTRIES
 
     z = tmp_path / "many.zip"
     entries = {f"f{i}.txt": b"x" for i in range(_MAX_ZIP_ENTRIES + 1)}

@@ -27,6 +27,7 @@ import pytest
 
 from yoker.config import Config, PermissionsConfig
 from yoker.core._processing import _validate_tool_args
+from yoker.session import Session
 from yoker.tools.annotations import Text
 from yoker.tools.annotations import WritePath as PathArg
 from yoker.tools.guardrails.path import WritePathGuardrail
@@ -224,8 +225,6 @@ class TestSubagentApprovalPropagation:
 
   def test_session_stores_approval_handler(self) -> None:
     """Session._approval_handler defaults to None."""
-    from yoker.session import Session
-
     # Cannot construct a full Session without a config, but we can check
     # the attribute exists and defaults to None on the class.
     assert (
@@ -239,8 +238,6 @@ class TestSubagentApprovalPropagation:
     # session._approval_handler onto the agent. We verify by checking
     # that the Session has the attribute and that _create_agent references it.
     import inspect
-
-    from yoker.session import Session
 
     source = inspect.getsource(Session._create_agent)
     assert "_approval_handler" in source, (

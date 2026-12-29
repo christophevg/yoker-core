@@ -11,7 +11,24 @@ from pathlib import Path
 import pytest
 from clevis import _reset_factories
 
-from yoker.config.plugin_bootstrap import reset_plugin_discovery
+from yoker.config import (
+  Config,
+  ReadToolConfig,
+  ToolConfig,
+  ToolsConfig,
+  get_yoker_config,
+)
+from yoker.config.loader import load_subcommand_config
+from yoker.config.plugin_bootstrap import (
+  _augmented_tools_config,
+  augmented_config_class,
+  reset_plugin_discovery,
+)
+from yoker.core import Agent
+from yoker.core._processing import _build_tool_context, _resolve_tool_config
+from yoker.plugins.file_manifest import load_file_manifest
+from yoker.tools.registry import _filter_enabled_tools
+from yoker.tools.schema import build_tool_spec
 
 TESTS_DIR = Path(__file__).parent
 
@@ -59,9 +76,6 @@ class TestAugmentedSchema:
 
   def test_no_plugins_returns_original_class(self, tmp_path: Path) -> None:
     """With no plugin config_class discovered, Config passes through unchanged."""
-    from yoker.config import Config
-    from yoker.config.plugin_bootstrap import augmented_config_class
-
     _write_toml("[plugins]\nenabled = true\npackages = []\n", tmp_path)
 
     assert augmented_config_class(Config) is Config
@@ -71,9 +85,6 @@ class TestAugmentedSchema:
     from dataclasses import fields
 
     from yoker_plugin_synthetic import SyntheticPluginConfig
-
-    from yoker.config import Config
-    from yoker.config.plugin_bootstrap import augmented_config_class
 
     _synth_toml("", tmp_path)
 
@@ -85,9 +96,6 @@ class TestAugmentedSchema:
   def test_collision_skips_plugin(self, tmp_path: Path) -> None:
     """A plugin field name colliding with a built-in ToolsConfig field is skipped."""
     from unittest.mock import patch
-
-    from yoker.config import ToolsConfig
-    from yoker.config.plugin_bootstrap import _augmented_tools_config
 
     _synth_toml("", tmp_path)
 
@@ -106,8 +114,6 @@ class TestConfigLoaders:
     """get_yoker_config: TOML [tools.yoker_plugin_synthetic.synth_tool] -> typed instance."""
     from yoker_plugin_synthetic import SyntheticPluginConfig, SynthToolConfig
 
-    from yoker.config import get_yoker_config
-
     _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Custom: "\n', tmp_path)
 
     config = get_yoker_config()
@@ -125,8 +131,6 @@ class TestConfigLoaders:
     host-/repo-level yoker.toml interference (a dev-config plugin package
     used to leak into unrelated tests via config discovery).
     """
-    from yoker.config import get_yoker_config
-
     _write_toml(
       '[harness]\nname = "host-marker"\n\n' + SYNTH_PLUGIN_TOML + "\n"
       '[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Host: "\n',
@@ -141,7 +145,6 @@ class TestConfigLoaders:
   def test_load_subcommand_config_loads_synthetic_plugin_config(self, tmp_path: Path) -> None:
     """load_subcommand_config: same TOML through the subcommand path (canary 2)."""
     import yoker.commands.config_cmd
-    from yoker.config.loader import load_subcommand_config
 
     _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Sub: "\n', tmp_path)
     # Pop contract: the umbrella already consumed the command token — the
@@ -160,7 +163,6 @@ class TestConfigLoaders:
   ) -> None:
     """load_subcommand_config(overrides=...): same TOML via C5 overrides (canary 3)."""
     import yoker.commands.config_cmd
-    from yoker.config.loader import load_subcommand_config
 
     _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Manifest: "\n', tmp_path)
     # Pop contract: the umbrella already consumed the command token.
@@ -179,7 +181,6 @@ class TestConfigLoaders:
   ) -> None:
     """get_yoker_config_with_manifest: same TOML through the manifest cascade (canary 4)."""
     import yoker.config
-    from yoker.plugins.file_manifest import load_file_manifest
 
     _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Run: "\n', tmp_path)
     manifest_path = tmp_path / "agent.toml"
@@ -196,8 +197,6 @@ class TestConfigLoaders:
     """A wrong-typed TOML value fails the load with a ConfigError, not silence."""
     from clevis import ConfigError
 
-    from yoker.config import get_yoker_config
-
     _synth_toml("[tools.yoker_plugin_synthetic.synth_tool]\nprefix = 42\n", tmp_path)
 
     with pytest.raises(ConfigError):
@@ -210,10 +209,6 @@ class TestRuntimeResolution:
   def test_agent_invokes_synth_tool_with_custom_prefix(self, tmp_path: Path) -> None:
     """End-to-end: Agent + fixture tool -> ctx.config is the plugin-top config."""
     from yoker_plugin_synthetic import SyntheticPluginConfig
-
-    from yoker.config import get_yoker_config
-    from yoker.core import Agent
-    from yoker.core._processing import _build_tool_context
 
     _synth_toml('[tools.yoker_plugin_synthetic.synth_tool]\nprefix = "Custom: "\n', tmp_path)
 
@@ -233,10 +228,6 @@ class TestRuntimeResolution:
 
   def test_built_in_tool_config_unchanged(self, tmp_path: Path) -> None:
     """Built-in regression: flat lookup still resolves built-in tool configs."""
-    from yoker.config import ReadToolConfig, get_yoker_config
-    from yoker.core import Agent
-    from yoker.core._processing import _build_tool_context
-
     _write_toml(
       "[tools.read]\nmax_file_size_kb = 42\n",
       tmp_path,
@@ -257,9 +248,6 @@ class TestPluginEnabledGating:
 
   def test_plugin_root_enabled_false_drops_tools(self, tmp_path: Path) -> None:
     """[tools.<plugin>] enabled = false drops ALL of the plugin's tools."""
-    from yoker.config import get_yoker_config
-    from yoker.core import Agent
-
     _synth_toml("[tools.yoker_plugin_synthetic]\nenabled = false\n", tmp_path)
 
     config = get_yoker_config()
@@ -269,9 +257,6 @@ class TestPluginEnabledGating:
 
   def test_per_tool_enabled_false_drops_that_tool(self, tmp_path: Path) -> None:
     """[tools.<plugin>.<tool>] enabled = false drops only that tool."""
-    from yoker.config import get_yoker_config
-    from yoker.core import Agent
-
     _synth_toml("[tools.yoker_plugin_synthetic.synth_tool]\nenabled = false\n", tmp_path)
 
     config = get_yoker_config()
@@ -281,9 +266,6 @@ class TestPluginEnabledGating:
 
   def test_plugin_enabled_true_keeps_tools(self, tmp_path: Path) -> None:
     """Explicit enabled = true keeps plugin tools registered."""
-    from yoker.config import get_yoker_config
-    from yoker.core import Agent
-
     _synth_toml("[tools.yoker_plugin_synthetic]\nenabled = true\n", tmp_path)
 
     config = get_yoker_config()
@@ -295,10 +277,6 @@ class TestPluginEnabledGating:
     """Direct gating tests for _filter_plugin_tools with a fake augmented config."""
     from dataclasses import dataclass as dc
     from dataclasses import field as dc_field
-
-    from yoker.config import Config, ToolConfig, ToolsConfig
-    from yoker.tools.registry import _filter_enabled_tools
-    from yoker.tools.schema import build_tool_spec
 
     @dc
     class FakeEchoConfig(ToolConfig):
@@ -338,9 +316,6 @@ class TestPluginEnabledGating:
     from dataclasses import dataclass as dc
     from dataclasses import field as dc_field
 
-    from yoker.config import Config, ToolConfig, ToolsConfig
-    from yoker.core._processing import _resolve_tool_config
-
     @dc
     class AlphaConfig(ToolConfig):
       echo: ToolConfig = dc_field(default_factory=ToolConfig)
@@ -369,9 +344,6 @@ class TestPluginEnabledGating:
 
   def test_no_matching_config_returns_default(self, tmp_path: Path) -> None:
     """A tool name matching nothing resolves to a default ToolConfig (no crash)."""
-    from yoker.config import Config, ToolConfig
-    from yoker.core._processing import _resolve_tool_config
-
     config = Config()
     agent = type("FakeAgent", (), {"config": config})()
 

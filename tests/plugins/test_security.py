@@ -21,12 +21,14 @@ import pytest
 from yoker.config import Config, PluginsConfig
 from yoker.plugins import PluginComponents
 from yoker.plugins.security import (
+  _session_trusted,
   check_plugin_allowed,
   confirm_plugin,
   is_trusted,
   reset_session_trusted,
   warn_plugins_disabled,
 )
+from yoker.skills import Skill
 
 
 @pytest.fixture(autouse=True)
@@ -80,7 +82,6 @@ class TestIsTrusted:
     """Test plugin confirmed in session."""
     config = Config(plugins=PluginsConfig(trusted={}))
     # Simulate session confirmation
-    from yoker.plugins.security import _session_trusted
 
     _session_trusted.add("session_plugin")
     assert is_trusted("session_plugin", config) is True
@@ -110,7 +111,6 @@ class TestConfirmPlugin:
 
   def test_confirm_plugin_interactive_yes(self) -> None:
     """Test confirm_plugin with user saying yes."""
-    from yoker.skills import Skill
 
     # Create mock plugin with tools/skills/agents
     mock_tool = MagicMock(spec=["name", "description"])
@@ -135,8 +135,6 @@ class TestConfirmPlugin:
       assert result is True
 
       # Check session trusted
-      from yoker.plugins.security import _session_trusted
-
       assert "test_plugin" in _session_trusted
 
   def test_confirm_plugin_interactive_no(self) -> None:
@@ -156,8 +154,6 @@ class TestConfirmPlugin:
       assert result is False
 
       # Check session not trusted
-      from yoker.plugins.security import _session_trusted
-
       assert "test_plugin" not in _session_trusted
 
   def test_confirm_plugin_interactive_eof(self) -> None:

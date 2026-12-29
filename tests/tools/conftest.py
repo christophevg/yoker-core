@@ -11,6 +11,11 @@ Usage:
   ...
   result = await spec.execute(operation="status", path=..., ctx=ctx)
   argv = run.call_args.args[0]
+
+Plain (non-fixture) helpers shared across these test modules live in
+``tests/tools/helpers.py`` (``make_spec`` / ``make_ctx`` /
+``write_makefile``); modules keep ``functools.partial`` aliases bound to
+their own tool so call sites read as before.
 """
 
 from typing import Any

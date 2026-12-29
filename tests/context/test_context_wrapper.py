@@ -4,6 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from yoker.agents import AgentDefinition
 from yoker.config import Config
 from yoker.context import (
   BaseContextManager,
@@ -11,6 +12,7 @@ from yoker.context import (
   ContextManagerWrapper,
   SimpleContextManager,
 )
+from yoker.core import Agent
 
 
 class TestContextManagerWrapperForwarding:
@@ -154,9 +156,6 @@ class TestContextManagerWrapperWithSimpleContextManager:
     """A ContextManagerWrapper(SimpleContextManager()) is a no-op pass-through;
     the env reminder is produced by the wrapped SimpleContextManager itself.
     """
-    from yoker.agents import AgentDefinition
-    from yoker.core import Agent
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",
@@ -179,9 +178,6 @@ class TestContextManagerWrapperWithSimpleContextManager:
     """A ContextManagerWrapper(BaseContextManager()) yields only the raw
     system prompt (no env reminder).
     """
-    from yoker.agents import AgentDefinition
-    from yoker.core import Agent
-
     agent_def = AgentDefinition(
       simple_name="test",
       description="Test agent",

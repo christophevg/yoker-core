@@ -8,16 +8,16 @@ string value, plus a leading one-line status so exit-0 is never framed
 as an error.
 """
 
-from __future__ import annotations
-
+import functools
 import sys
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_spec, write_makefile
 from yoker.builtin.make import _OUTCOME_FAILED, _OUTCOME_PASSED, make
 from yoker.config import Config, ToolsConfig
-from yoker.tools import ToolRegistry
+from yoker.core._processing import _apply_post_filter
 from yoker.tools.context import ToolContext
 
 # POSIX-only: the make tool refuses to run on Windows (platform gate — the R4
@@ -28,14 +28,8 @@ pytestmark = pytest.mark.skipif(
   reason="make tool requires POSIX process-group support",
 )
 
-
-def _write_makefile(tmp_path: Path, content: str) -> None:
-  (tmp_path / "Makefile").write_text(content)
-
-
-def _make_spec():
-  registry = ToolRegistry()
-  return registry.register(make)
+_write_makefile = write_makefile
+_make_spec = functools.partial(make_spec, make)
 
 
 def _make_context() -> ToolContext:
@@ -74,8 +68,6 @@ class TestMakeOutcomeField:
     result = await _make_spec().execute(target="check", ctx=_make_context(), cwd=str(tmp_path))
     assert result.success
     # Simulate what _execute_tool does when the agent filters aggressively.
-    from yoker.core._processing import _apply_post_filter
-
     filtered = _apply_post_filter(result, "ZZZ_no_match")
     assert isinstance(filtered.result, dict)
     # T6: verdict/outcome are exempt from filtering — they carry the

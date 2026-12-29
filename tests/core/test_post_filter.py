@@ -18,6 +18,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from yoker.core._processing import _apply_post_filter, _enforce_output_limit, _execute_tool
 from yoker.tools.annotations import ReadPath as PathArg
 from yoker.tools.annotations import Text
 from yoker.tools.context import ToolContext
@@ -118,7 +119,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_keeps_matching_lines(self) -> None:
     """Only lines matching the pattern are returned."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a test result."""
@@ -142,7 +142,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_all_lines_match_returns_unfiltered(self) -> None:
     """When all lines match, no filtering is applied (no summary appended)."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a test result."""
@@ -159,7 +158,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_no_matches_returns_empty_with_summary(self) -> None:
     """When no lines match, empty content with summary is returned."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a test result."""
@@ -181,7 +179,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_not_provided_returns_full_output(self) -> None:
     """When post_filter is not provided, full output is returned."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a test result."""
@@ -197,7 +194,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_empty_string_returns_full_output(self) -> None:
     """Empty post_filter string means no filtering."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a test result."""
@@ -213,7 +209,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_invalid_regex_returns_unfiltered(self) -> None:
     """Invalid regex pattern returns original output unchanged."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a test result."""
@@ -230,8 +225,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_does_not_reach_tool_function(self) -> None:
     """post_filter is extracted before binding — the tool function never sees it."""
-    from yoker.core._processing import _execute_tool
-
     received_args: dict = {}
 
     async def my_tool(
@@ -259,7 +252,6 @@ class TestPostFilterExecution:
     more than 3 lines are filtered — short tool-level diagnostics are
     preserved in full.
     """
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return an error with multiple lines (like make tool output)."""
@@ -287,7 +279,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_preserves_content_metadata(self) -> None:
     """post_filter does not strip content_metadata from the result."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a result with metadata."""
@@ -312,7 +303,6 @@ class TestPostFilterExecution:
     """post_filter also filters content_metadata.content so the UI display
     matches what the LLM receives. Without this, the terminal shows full
     unfiltered output while the LLM only sees filtered lines."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a result with content metadata mirroring the result."""
@@ -347,7 +337,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_case_sensitive_by_default(self) -> None:
     """post_filter regex is case-sensitive by default."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return mixed-case lines."""
@@ -368,7 +357,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_case_insensitive_with_regex_flag(self) -> None:
     """post_filter supports case-insensitive matching via (?i) regex flag."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return mixed-case lines."""
@@ -389,7 +377,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_with_tool_taking_ctx(self) -> None:
     """post_filter works with tools that expect ToolContext injection."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool(
       path: Annotated[str, PathArg("File path")],
@@ -413,7 +400,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_single_line_output(self) -> None:
     """post_filter works on single-line output."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a single line."""
@@ -431,7 +417,6 @@ class TestPostFilterExecution:
   @pytest.mark.asyncio
   async def test_post_filter_with_regex_anchors(self) -> None:
     """post_filter supports regex anchors like ^ and $."""
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return import lines."""
@@ -457,7 +442,6 @@ class TestPostFilterExecution:
     Popping from it would hide post_filter from the UI display and any
     event handlers that inspect arguments after execution.
     """
-    from yoker.core._processing import _execute_tool
 
     async def my_tool() -> ToolResult:
       """Return a test result."""
@@ -481,7 +465,6 @@ class TestPostFilterExecution:
     returned 281K characters unfiltered — the dict result was not filtered
     because _apply_post_filter only operated on string results.
     """
-    from yoker.core._processing import _execute_tool
 
     async def make_like_tool() -> ToolResult:
       """Simulate a make-tool-style dict result."""
@@ -527,8 +510,6 @@ class TestEnforceOutputLimit:
 
   def test_no_limit_config_returns_original(self) -> None:
     """Tools without max_output_kb in config are not checked."""
-    from yoker.core._processing import _enforce_output_limit
-
     spec = self._make_spec()
     agent = MagicMock()
     # MagicMock returns MagicMock for any attribute — not an int, so skipped
@@ -538,8 +519,6 @@ class TestEnforceOutputLimit:
 
   def test_output_under_limit_returns_original(self) -> None:
     """Output under the limit is returned unchanged."""
-    from yoker.core._processing import _enforce_output_limit
-
     spec = self._make_spec()
     config = MagicMock()
     config.max_output_kb = 100
@@ -552,8 +531,6 @@ class TestEnforceOutputLimit:
 
   def test_output_over_limit_returns_error(self) -> None:
     """Output over the limit returns a ToolResult with a clear error."""
-    from yoker.core._processing import _enforce_output_limit
-
     spec = self._make_spec()
     config = MagicMock()
     config.max_output_kb = 10  # 10KB limit
@@ -570,8 +547,6 @@ class TestEnforceOutputLimit:
 
   def test_output_over_limit_on_error_field(self) -> None:
     """On failure, the error field is checked (not result)."""
-    from yoker.core._processing import _enforce_output_limit
-
     spec = self._make_spec()
     config = MagicMock()
     config.max_output_kb = 10
@@ -587,8 +562,6 @@ class TestEnforceOutputLimit:
 
   def test_dict_result_converted_and_checked(self) -> None:
     """Dict results (e.g. from make) are converted to string and checked."""
-    from yoker.core._processing import _enforce_output_limit
-
     spec = self._make_spec()
     config = MagicMock()
     config.max_output_kb = 1  # 1KB limit
@@ -603,8 +576,6 @@ class TestEnforceOutputLimit:
 
   def test_single_line_output_gets_json_hint(self) -> None:
     """Single-line output (e.g. JSON) gets a hint that post_filter cannot help."""
-    from yoker.core._processing import _enforce_output_limit
-
     spec = self._make_spec()
     config = MagicMock()
     config.max_output_kb = 10
@@ -622,8 +593,6 @@ class TestEnforceOutputLimit:
 
   def test_multiline_output_keeps_post_filter_advice(self) -> None:
     """Multi-line output keeps the standard post_filter advice (no JSON hint)."""
-    from yoker.core._processing import _enforce_output_limit
-
     spec = self._make_spec()
     config = MagicMock()
     config.max_output_kb = 10
@@ -638,8 +607,6 @@ class TestEnforceOutputLimit:
 
   def test_overflow_guidance_includes_collection_error_patterns(self) -> None:
     """The overflow advice names pytest collection-error patterns (#60 A1)."""
-    from yoker.core._processing import _enforce_output_limit
-
     spec = self._make_spec()
     config = MagicMock()
     config.max_output_kb = 10
@@ -664,8 +631,6 @@ class TestApplyPostFilter:
   """Direct unit tests for the _apply_post_filter helper."""
 
   def test_filter_matching_lines(self) -> None:
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(success=True, result="error: a\nok: b\nerror: c")
     filtered = _apply_post_filter(result, "error")
     assert "error: a" in filtered.result
@@ -674,16 +639,12 @@ class TestApplyPostFilter:
     assert "[post_filter: 2/3" in filtered.result
 
   def test_filter_all_match_no_summary(self) -> None:
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(success=True, result="line1\nline2")
     filtered = _apply_post_filter(result, "line")
     assert filtered.result == "line1\nline2"
     assert "[post_filter:" not in filtered.result
 
   def test_filter_no_matches(self) -> None:
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(success=True, result="line1\nline2\nline3")
     filtered = _apply_post_filter(result, "zzz")
     assert "line1" not in filtered.result
@@ -692,31 +653,23 @@ class TestApplyPostFilter:
     assert "[post_filter: 0/3" in filtered.result
 
   def test_filter_invalid_regex_returns_original(self) -> None:
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(success=True, result="line1\nline2")
     filtered = _apply_post_filter(result, "[invalid")
     assert filtered.result == "line1\nline2"
     assert "[post_filter:" not in filtered.result
 
   def test_filter_empty_content_returns_original(self) -> None:
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(success=True, result="")
     filtered = _apply_post_filter(result, "anything")
     assert filtered.result == ""
 
   def test_filter_preserves_success_and_error(self) -> None:
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(success=True, result="error line\nok line", error=None)
     filtered = _apply_post_filter(result, "error")
     assert filtered.success is True
     assert filtered.error is None
 
   def test_filter_preserves_content_metadata(self) -> None:
-    from yoker.core._processing import _apply_post_filter
-
     metadata = {"operation": "read", "path": "/tmp/test"}
     result = ToolResult(success=True, result="error line\nok line", content_metadata=metadata)
     filtered = _apply_post_filter(result, "error")
@@ -729,8 +682,6 @@ class TestApplyPostFilter:
     "stderr": "..."}) have their string values filtered line-by-line.
     Non-string values (exit_code, etc.) are preserved unchanged.
     """
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(
       success=True,
       result={
@@ -755,8 +706,6 @@ class TestApplyPostFilter:
     The LLM needs to grep through this to find relevant lines. Only errors
     with more than 3 lines are filtered (short diagnostics preserved).
     """
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(
       success=False,
       result="",
@@ -776,8 +725,6 @@ class TestApplyPostFilter:
     are short structured messages the LLM must see in full. Filtering them
     would strip the entire message, leaving an empty error.
     """
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(
       success=False,
       result="",
@@ -791,8 +738,6 @@ class TestApplyPostFilter:
 
   def test_filter_both_result_and_error(self) -> None:
     """post_filter filters both result and error fields when both are strings."""
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(
       success=False,
       result="FAIL: result line\nok: result line",
@@ -806,8 +751,6 @@ class TestApplyPostFilter:
 
   def test_filter_dict_result_but_filters_error(self) -> None:
     """post_filter on dict result filters dict string values and error field."""
-    from yoker.core._processing import _apply_post_filter
-
     result = ToolResult(
       success=False,
       result={
@@ -833,8 +776,6 @@ class TestApplyPostFilter:
     returned 281K characters unfiltered — the dict result's string values
     were not filtered line-by-line.
     """
-    from yoker.core._processing import _apply_post_filter
-
     # Simulate a make check success result with lots of stdout
     big_stdout = "\n".join(f"test_{i} PASSED" for i in range(1000))
     result = ToolResult(

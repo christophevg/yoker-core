@@ -12,6 +12,8 @@ from typing import Any
 import pytest
 
 from yoker.context import BaseContextManager, Persisted
+from yoker.context.manager import _pruned_metadata
+from yoker.exceptions import ContextCorruptionError
 
 
 def _msg(role: str, content: str) -> dict[str, Any]:
@@ -112,8 +114,6 @@ class TestCompactionRecordRoundTrip:
 
   def test_process_record_compaction_without_run_id_raises(self, tmp_path: Path) -> None:
     """A compaction record missing run_id is corruption, like bad messages."""
-    from yoker.exceptions import ContextCorruptionError
-
     cm = Persisted(BaseContextManager(), storage_path=tmp_path, session_id="test-compaction-05")
     record = {"type": "compaction", "timestamp": "2026-09-15T10:00:00", "data": {"target": 1}}
     with pytest.raises(ContextCorruptionError):
@@ -121,8 +121,6 @@ class TestCompactionRecordRoundTrip:
 
   def test_flags_with_run_id_survive_save_load(self, tmp_path: Path) -> None:
     """Pruned flags carrying the run id round-trip on every record kind."""
-    from yoker.context.manager import _pruned_metadata
-
     flag_stub = _pruned_metadata("stub", "prune_tool_results", chars=42, run="eee55555")
     flag_dropped = _pruned_metadata("dropped", "cutoff", run="fff66666")
     cm = Persisted(BaseContextManager(), storage_path=tmp_path, session_id="test-compaction-06")

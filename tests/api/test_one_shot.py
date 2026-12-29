@@ -7,7 +7,8 @@ import pytest
 import yoker
 from yoker.config import Config
 from yoker.core import Agent
-from yoker.events import Event, EventType
+from yoker.core._processing import emit
+from yoker.events import Event, EventType, TurnStartEvent
 
 
 @pytest.fixture
@@ -106,14 +107,10 @@ class TestProcess:
 
   async def test_process_event_handler_receives_events(self, monkeypatch) -> None:
     """event_handler= is registered on the agent and receives events."""
-    from yoker.events import TurnStartEvent
-
     received: list[Event] = []
 
     async def handler(agent: Agent, message: str) -> str:
       # Manually emit one event the way the real process_message would.
-      from yoker.core._processing import emit
-
       await emit(
         TurnStartEvent(type=EventType.TURN_START, message=message),
         agent._event_handlers,

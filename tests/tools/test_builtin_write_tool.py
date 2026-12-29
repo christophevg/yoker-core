@@ -1,34 +1,20 @@
 """Tests for write tool."""
 
+import functools
 import platform
 import sys
 from pathlib import Path
 
 import pytest
 
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import write as write_tool
 from yoker.config import Config, PermissionsConfig, ToolsConfig, WriteToolConfig
-from yoker.tools import ToolRegistry
-from yoker.tools.context import ToolContext
 from yoker.tools.guardrails.path import WritePathGuardrail
 from yoker.tools.schema import ToolResult
 
-
-def _write_spec():
-  """Create and register the write tool."""
-  registry = ToolRegistry()
-  return registry.register(write_tool)
-
-
-def _write_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for write tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.write,
-    shared=config.tools_shared,
-    backends={},
-  )
+_write_spec = functools.partial(make_spec, write_tool)
+_write_context = functools.partial(make_ctx, "write")
 
 
 class TestWriteTool:

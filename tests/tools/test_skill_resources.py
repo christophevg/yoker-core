@@ -4,16 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from yoker.builtin import make_skill_tool
-from yoker.skills import SkillRegistry
+from tests.tools.helpers import make_skill_spec
+from yoker.skills import SkillRegistry, load_skill, load_skills
 from yoker.skills.schema import Skill
-from yoker.tools import ToolRegistry
 
-
-def _skill_spec(skill_registry: SkillRegistry):
-  """Create and register the skill tool."""
-  registry = ToolRegistry()
-  return registry.register(make_skill_tool(skill_registry))
+_skill_spec = make_skill_spec
 
 
 class TestSkillGetResource:
@@ -240,8 +235,6 @@ class TestLoadSkillsResourceBaseDir:
 
   def test_flat_skill_base_dir_is_skills_dir(self, tmp_path: Path) -> None:
     """Flat layout: _base_dir is the skills directory."""
-    from yoker.skills import load_skills
-
     # Create a flat skill file
     (tmp_path / "myskill.md").write_text("---\nname: myskill\ndescription: Test\n---\n# My Skill")
 
@@ -252,8 +245,6 @@ class TestLoadSkillsResourceBaseDir:
 
   def test_nested_skill_base_dir_is_subdir(self, tmp_path: Path) -> None:
     """Nested layout: _base_dir is the skill's subdirectory."""
-    from yoker.skills import load_skills
-
     # Create a nested skill
     skill_dir = tmp_path / "commit"
     skill_dir.mkdir()
@@ -272,8 +263,6 @@ class TestLoadSkillsResourceBaseDir:
 
   def test_load_skill_single_file_base_dir(self, tmp_path: Path) -> None:
     """load_skill (single file) sets _base_dir to file's parent."""
-    from yoker.skills import load_skill
-
     skill_file = tmp_path / "myskill.md"
     skill_file.write_text("---\nname: myskill\ndescription: Test\n---\n# My Skill")
     # Create a resource in the same directory

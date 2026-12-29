@@ -8,7 +8,11 @@ the synthetic fixture plugin in tests/fixtures/plugins/synthetic/.
 
 import pytest
 
-from yoker.config import ToolConfig
+from yoker.config import Config, ToolConfig, ToolsSharedConfig
+from yoker.plugins import load_agents_from_package, load_plugin, load_skills_from_package
+from yoker.skills import SkillRegistry
+from yoker.tools import ToolRegistry
+from yoker.tools.context import ToolContext
 from yoker.tools.schema import build_tool_spec
 
 
@@ -83,9 +87,6 @@ class TestFixtureToolExecution:
     """Build a minimal ToolContext with the fixture plugin-root config."""
     from yoker_plugin_synthetic import SyntheticPluginConfig
 
-    from yoker.config import ToolsSharedConfig
-    from yoker.tools.context import ToolContext
-
     return ToolContext(config=SyntheticPluginConfig(), shared=ToolsSharedConfig(), backends={})
 
   def test_spec_name(self, spec) -> None:
@@ -113,9 +114,6 @@ class TestFixtureToolExecution:
     """Plugin-root config navigates to the per-tool config."""
     from yoker_plugin_synthetic import SyntheticPluginConfig, SynthToolConfig
 
-    from yoker.config import ToolsSharedConfig
-    from yoker.tools.context import ToolContext
-
     ctx = ToolContext(
       config=SyntheticPluginConfig(synth_tool=SynthToolConfig(prefix="Custom: ")),
       shared=ToolsSharedConfig(),
@@ -126,9 +124,6 @@ class TestFixtureToolExecution:
 
   def test_fallback_config_when_ctx_carries_other(self, spec) -> None:
     """Non-matching ctx.config → fail-safe defaults, no crash."""
-    from yoker.config import ToolsSharedConfig
-    from yoker.tools.context import ToolContext
-
     ctx = ToolContext(config=ToolConfig(), shared=ToolsSharedConfig(), backends={})
     result = spec.execute(text="x", ctx=ctx)
     assert result == "synth: x"
@@ -139,8 +134,6 @@ class TestFixtureLoading:
 
   def test_load_fixture_plugin(self) -> None:
     """Fixture loads via load_plugin() with namespaced ToolSpecs."""
-    from yoker.plugins import load_plugin
-
     plugin = load_plugin("yoker_plugin_synthetic")
 
     assert plugin is not None
@@ -153,8 +146,6 @@ class TestFixtureLoading:
 
   def test_load_fixture_plugin_skills(self) -> None:
     """Fixture provides skills from its skills directory."""
-    from yoker.plugins import load_skills_from_package
-
     skills = load_skills_from_package("yoker_plugin_synthetic", skills_dir="skills")
 
     assert len(skills) >= 1
@@ -165,8 +156,6 @@ class TestFixtureLoading:
 
   def test_load_fixture_plugin_agents(self) -> None:
     """Fixture provides agents from its agents directory."""
-    from yoker.plugins import load_agents_from_package
-
     agents = load_agents_from_package("yoker_plugin_synthetic", agents_dir="agents")
 
     assert len(agents) >= 1
@@ -180,9 +169,6 @@ class TestFixtureRegistration:
 
   def test_register_fixture_tool_with_namespace(self) -> None:
     """Tool registers with namespace prefix."""
-    from yoker.plugins import load_plugin
-    from yoker.tools import ToolRegistry
-
     plugin = load_plugin("yoker_plugin_synthetic")
     registry = ToolRegistry()
     registry.register_all(plugin.tools, namespace="yoker_plugin_synthetic")
@@ -193,9 +179,6 @@ class TestFixtureRegistration:
 
   def test_register_fixture_skill_with_namespace(self) -> None:
     """Skill registers with namespace prefix."""
-    from yoker.plugins import load_skills_from_package
-    from yoker.skills import SkillRegistry
-
     skills = load_skills_from_package("yoker_plugin_synthetic", skills_dir="skills")
 
     registry = SkillRegistry()
@@ -214,8 +197,6 @@ class TestFixtureHookFactory:
     """Config whose tools.yoker_plugin_synthetic carries the given flags."""
     from yoker_plugin_synthetic import SyntheticPluginConfig
 
-    from yoker.config import Config
-
     config = Config()
     config.tools.yoker_plugin_synthetic = SyntheticPluginConfig(**flags)
     return config
@@ -223,8 +204,6 @@ class TestFixtureHookFactory:
   def test_factory_opts_out_by_default(self) -> None:
     """Default config → make_synthetic_hook returns None (opt-out pattern)."""
     from yoker_plugin_synthetic import make_synthetic_hook
-
-    from yoker.config import Config
 
     assert make_synthetic_hook(Config()) is None
 
@@ -252,8 +231,6 @@ class TestFixtureIntegration:
 
   def test_load_plugin_discovers_skills_from_directory(self) -> None:
     """load_plugin discovers skills from the manifest skills_dir."""
-    from yoker.plugins import load_plugin
-
     plugin = load_plugin("yoker_plugin_synthetic")
 
     assert plugin is not None
@@ -264,8 +241,6 @@ class TestFixtureIntegration:
 
   def test_load_plugin_discovers_agents_from_directory(self) -> None:
     """load_plugin discovers agents from the manifest agents_dir."""
-    from yoker.plugins import load_plugin
-
     plugin = load_plugin("yoker_plugin_synthetic")
 
     assert plugin is not None

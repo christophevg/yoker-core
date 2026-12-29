@@ -15,6 +15,7 @@ from yoker.events import (
   EventRecorder,
   EventType,
   SessionEvent,
+  deserialize_event,
   serialize_event,
 )
 from yoker.events.types import ContentChunkEvent, TurnStartEvent
@@ -260,8 +261,6 @@ class TestEventRecorderOnSession:
 
   def test_roundtrip_session_event(self) -> None:
     """deserialize_event(serialize_event(env)) reconstructs the SessionEvent."""
-    from yoker.events import deserialize_event
-
     inner = ContentChunkEvent(type=EventType.CONTENT_CHUNK, text="chunk")
     env = SessionEvent(agent_id="researcher", event=inner)
     roundtrip = deserialize_event(serialize_event(env))
@@ -272,8 +271,6 @@ class TestEventRecorderOnSession:
 
   def test_roundtrip_bare_event_unchanged(self) -> None:
     """deserialize_event(serialize_event(bare)) reconstructs a bare Event."""
-    from yoker.events import deserialize_event
-
     inner = TurnStartEvent(type=EventType.TURN_START, message="hi")
     roundtrip = deserialize_event(serialize_event(inner))
     assert not isinstance(roundtrip, SessionEvent)

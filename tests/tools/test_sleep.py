@@ -4,19 +4,17 @@ Verifies input validation (type, min/max bounds), clamping behaviour,
 the asyncio.sleep call, and the structured ToolResult contract.
 """
 
+import functools
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from tests.tools.helpers import make_spec
 from yoker.builtin import sleep
+from yoker.builtin import sleep as builtin_sleep
 from yoker.builtin.sleep import MAX_SLEEP_SECONDS, MIN_SLEEP_SECONDS
-from yoker.tools import ToolRegistry
 
-
-def _sleep_spec():
-  """Register the sleep tool and return its spec."""
-  registry = ToolRegistry()
-  return registry.register(sleep, name="sleep")
+_sleep_spec = functools.partial(make_spec, sleep, "sleep")
 
 
 class TestSleepValidation:
@@ -155,6 +153,4 @@ class TestSleepToolSpec:
 
   def test_in_builtin_manifest(self) -> None:
     """sleep should be importable from yoker.builtin."""
-    from yoker.builtin import sleep as builtin_sleep
-
     assert builtin_sleep is sleep

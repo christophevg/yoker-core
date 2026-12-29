@@ -6,7 +6,14 @@ from unittest.mock import patch
 from yoker.backends import create_backend
 from yoker.backends.litellm import LitellmBackend
 from yoker.backends.ollama import OllamaBackend
-from yoker.config import BackendConfig, Config, GenericConfig, OllamaConfig, OpenAIConfig
+from yoker.config import (
+  AnthropicConfig,
+  BackendConfig,
+  Config,
+  GenericConfig,
+  OllamaConfig,
+  OpenAIConfig,
+)
 
 
 class TestCreateBackend:
@@ -76,8 +83,6 @@ class TestCreateBackend:
 
   def test_create_backend_returns_litellm_for_anthropic(self):
     """create_backend returns LitellmBackend for anthropic provider."""
-    from yoker.config import AnthropicConfig
-
     config = Config(
       backend=BackendConfig(
         provider="anthropic",

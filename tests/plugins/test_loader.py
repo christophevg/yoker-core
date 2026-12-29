@@ -13,6 +13,7 @@ from yoker.plugins.loader import (
   PluginComponents,
   load_plugin,
 )
+from yoker.skills import Skill
 from yoker.tools.schema import build_tool_spec
 
 
@@ -38,7 +39,6 @@ class TestLoadPlugin:
 
   def test_load_plugin_with_skills(self):
     """Test loading plugin with skills."""
-    from yoker.skills import Skill
 
     skill = Skill(
       simple_name="test-skill",

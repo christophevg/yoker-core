@@ -4,27 +4,15 @@ These tests verify the behavior of the webfetch tool, including backend integrat
 URL validation, SSRF protection, domain filtering, and error handling.
 """
 
+import functools
+
+from tests.tools.helpers import make_ctx, make_spec
 from yoker.builtin import webfetch
 from yoker.config import Config
-from yoker.tools import ToolRegistry
 from yoker.tools.context import ToolContext
 
-
-def _webfetch_spec():
-  """Create and register the webfetch tool."""
-  registry = ToolRegistry()
-  return registry.register(webfetch, name="webfetch")
-
-
-def _webfetch_context(config: Config | None = None) -> ToolContext:
-  """Create a ToolContext for webfetch tool tests."""
-  if config is None:
-    config = Config()
-  return ToolContext(
-    config=config.tools.webfetch,
-    shared=config.tools_shared,
-    backends={},
-  )
+_webfetch_spec = functools.partial(make_spec, webfetch, "webfetch")
+_webfetch_context = functools.partial(make_ctx, "webfetch")
 
 
 def _get_ctx(backend=None) -> ToolContext | None:

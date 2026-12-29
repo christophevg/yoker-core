@@ -1,16 +1,15 @@
 """Tests for read tool plugin:// URL support."""
 
+import functools
+
 import pytest
 
+from tests.tools.helpers import make_spec
 from yoker.builtin import read
 from yoker.config import ToolConfig, ToolsSharedConfig
-from yoker.tools import ToolContext, ToolRegistry
+from yoker.tools import ToolContext
 
-
-def _read_spec():
-  """Create and register the read tool."""
-  registry = ToolRegistry()
-  return registry.register(read)
+_read_spec = functools.partial(make_spec, read)
 
 
 def _mock_ctx() -> ToolContext:

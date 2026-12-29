@@ -2,6 +2,7 @@
 
 from yoker.builtin import read
 from yoker.plugins.manifest import PluginManifest
+from yoker.skills import Skill
 from yoker.tools.schema import build_tool_spec
 
 
@@ -30,7 +31,6 @@ class TestPluginManifest:
 
   def test_manifest_creation_with_skills(self):
     """Test creating a manifest with skills."""
-    from yoker.skills import Skill
 
     skills = [
       Skill(

@@ -14,6 +14,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from yoker.core._processing import _build_tool_call, _execute_single_tool_call, _execute_tool
+from yoker.events.types import ToolResultEvent
+from yoker.tools.context import ToolContext
 from yoker.tools.schema import build_tool_spec, describe_expected_arguments
 
 # ---------------------------------------------------------------------------
@@ -72,7 +75,6 @@ class TestDescribeExpectedArguments:
   def test_excludes_post_filter_and_ctx(self) -> None:
     """post_filter is schema-injected, ctx is executor-injected — neither is
     model-facing, so neither appears in the expected-arguments summary."""
-    from yoker.tools.context import ToolContext
 
     def ctx_tool(path: str, ctx: ToolContext) -> str:
       """Return a test result."""
@@ -96,8 +98,6 @@ class TestBindingErrors:
 
   @pytest.mark.asyncio
   async def test_missing_required_argument(self) -> None:
-    from yoker.core._processing import _execute_tool
-
     spec = build_tool_spec(simple_tool)
     agent = MagicMock()
     result = await _execute_tool(spec, agent, {})
@@ -112,8 +112,6 @@ class TestBindingErrors:
 
   @pytest.mark.asyncio
   async def test_unknown_argument(self) -> None:
-    from yoker.core._processing import _execute_tool
-
     spec = build_tool_spec(simple_tool)
     agent = MagicMock()
     result = await _execute_tool(spec, agent, {"path": "a", "limit": 1, "pat": "x"})
@@ -127,8 +125,6 @@ class TestBindingErrors:
 
   @pytest.mark.asyncio
   async def test_missing_and_unknown_combined(self) -> None:
-    from yoker.core._processing import _execute_tool
-
     spec = build_tool_spec(simple_tool)
     agent = MagicMock()
     result = await _execute_tool(spec, agent, {"pat": "x"})
@@ -141,8 +137,6 @@ class TestBindingErrors:
   async def test_non_schema_failure_falls_back_to_typeerror(self) -> None:
     """Multiple values for a parameter is not a missing/unknown failure —
     the original TypeError detail is preserved."""
-    from yoker.core._processing import _execute_tool
-
     agent = MagicMock()
 
     # 'path' provided both positionally and by keyword is not possible via
@@ -166,8 +160,6 @@ class TestBindingErrors:
 
   @pytest.mark.asyncio
   async def test_valid_call_unaffected(self) -> None:
-    from yoker.core._processing import _execute_tool
-
     spec = build_tool_spec(simple_tool)
     agent = MagicMock()
     result = await _execute_tool(spec, agent, {"path": "a", "limit": 3})
@@ -187,9 +179,6 @@ class TestExecutorInjectedContext:
 
   @pytest.mark.asyncio
   async def test_ctx_tool_unknown_argument_excludes_ctx(self) -> None:
-    from yoker.core._processing import _execute_tool
-    from yoker.tools.context import ToolContext
-
     def ctx_tool(path: str, ctx: ToolContext) -> str:
       """Return a test result."""
       return path
@@ -204,9 +193,6 @@ class TestExecutorInjectedContext:
 
   @pytest.mark.asyncio
   async def test_ctx_tool_missing_required_excludes_ctx(self) -> None:
-    from yoker.core._processing import _execute_tool
-    from yoker.tools.context import ToolContext
-
     def ctx_tool(path: str, *, ctx: ToolContext) -> str:
       """Return a test result."""
       return path
@@ -221,9 +207,6 @@ class TestExecutorInjectedContext:
 
   @pytest.mark.asyncio
   async def test_valid_ctx_call_still_binds(self) -> None:
-    from yoker.core._processing import _execute_tool
-    from yoker.tools.context import ToolContext
-
     def ctx_tool(path: str, ctx: ToolContext) -> str:
       """Return a test result."""
       return path
@@ -246,9 +229,6 @@ class TestParseErrorHint:
 
   @pytest.mark.asyncio
   async def test_parse_error_includes_expected_arguments(self) -> None:
-    from yoker.core._processing import _build_tool_call, _execute_single_tool_call
-    from yoker.events.types import ToolResultEvent
-
     captured: dict[str, str] = {}
 
     async def handler(event: object) -> None:
@@ -277,9 +257,6 @@ class TestParseErrorHint:
 
   @pytest.mark.asyncio
   async def test_parse_error_without_resolvable_tool_has_no_hint(self) -> None:
-    from yoker.core._processing import _build_tool_call, _execute_single_tool_call
-    from yoker.events.types import ToolResultEvent
-
     captured: dict[str, str] = {}
 
     async def handler(event: object) -> None:

@@ -15,22 +15,14 @@ Verifies the ``anchor`` + ``position`` insert mode:
    errors; anchor takes precedence over line_number.
 """
 
+import functools
+
 import pytest
 
+from tests.tools.helpers import make_ctx as _make_shared_ctx
 from yoker.builtin.update import _do_insert, update
-from yoker.tools.context import ToolContext
 
-
-def make_ctx() -> ToolContext:
-  """Build a real ToolContext with default config (mirrors existing test helper)."""
-  from yoker.config import Config
-
-  config = Config()
-  return ToolContext(
-    config=config.tools.update,
-    shared=config.tools_shared,
-    backends={},
-  )
+make_ctx = functools.partial(_make_shared_ctx, "update")
 
 
 FILE = """def alpha():

@@ -3,7 +3,10 @@
 import pytest
 
 import yoker
+from yoker.context import Persisted
+from yoker.context.basic import SimpleContextManager
 from yoker.core import Agent
+from yoker.events import SessionStartEvent
 from yoker.session import Session as CoreSession
 
 
@@ -67,8 +70,6 @@ class TestSessionOnEvent:
 
   async def test_on_event_receives_session_start(self, patched_process) -> None:
     """on_event handlers receive events from the core Session."""
-    from yoker.events import SessionStartEvent
-
     received: list = []
     async with yoker.session(event_handler=lambda e: received.append(e)) as sess:
       # The handler is registered after SESSION_START is emitted by
@@ -95,13 +96,9 @@ class TestSessionFreshAndPersist:
     """persist=False builds the primary agent with a SimpleContextManager."""
 
     async with yoker.session(persist=False) as sess:
-      from yoker.context.basic import SimpleContextManager as SC
-
-      assert isinstance(sess.agent.context, SC)
+      assert isinstance(sess.agent.context, SimpleContextManager)
 
   async def test_persist_true_wraps_with_persisted(self, patched_process) -> None:
     """persist=True (default) wraps the context with Persisted."""
-    from yoker.context import Persisted
-
     async with yoker.session(persist=True) as sess:
       assert isinstance(sess.agent.context, Persisted)
