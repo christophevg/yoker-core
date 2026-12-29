@@ -6,6 +6,7 @@ domain allowlist/blocklist, query sanitization, and rate limiting.
 SECURITY CRITICAL: These tests ensure the guardrails prevent security vulnerabilities.
 """
 
+import socket
 from unittest.mock import MagicMock
 
 import pytest
@@ -150,7 +151,24 @@ class TestWebGuardrailSSRFProtection:
 
 
 class TestWebGuardrailDomainWhitelist:
-  """Tests for domain allowlist (whitelist) validation."""
+  """Tests for domain allowlist (whitelist) validation.
+
+  The autouse fixture below removes all network dependence: the guardrail's
+  SSRF pre-check resolves whitelisted domains via ``socket.getaddrinfo``,
+  and on CI runners that resolution can fail or sinkhole-resolve a public
+  domain to a private address, flipping a purely-allowlist test to invalid.
+  The canned resolver answers with a public IP, so these tests exercise
+  exactly one behavior: the allowlist match itself.
+  """
+
+  @pytest.fixture(autouse=True)
+  def _canned_dns(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Resolve every domain to a public IP — no real DNS in unit tests."""
+
+    def _fake_getaddrinfo(host, port, *args, **kwargs):
+      return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port or 0))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo)
 
   def test_allows_whitelisted_domain_exact(self) -> None:
     """

@@ -12,7 +12,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ["ubuntu-latest", "macos-latest", "windows-latest"]
+        # macOS temporarily disabled: GitHub runner queue-timeout (~15 min)
+        # keeps CI red; the suite runs locally on macOS; re-enable when
+        # queueing improves.
+        os: ["ubuntu-latest", "windows-latest"]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:

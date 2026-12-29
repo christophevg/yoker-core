@@ -34,8 +34,7 @@ def mock_run_command(mocker: MockerFixture) -> Any:
   """
 
   def _patch(
-    target: str = "yoker.builtin.git", *,
-    returncode: int = 0, stdout: str = "", stderr: str = ""
+    target: str = "yoker.builtin.git", *, returncode: int = 0, stdout: str = "", stderr: str = ""
   ) -> Any:
     return mocker.patch(
       f"{target}.run_command",

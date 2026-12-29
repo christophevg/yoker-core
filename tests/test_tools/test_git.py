@@ -3314,26 +3314,21 @@ class TestGitStatusOnFileArgv:
     spec = _git_spec()
     ctx = _git_context()
     repo, tracked_file = self._fake_repo_with_file(tmp_path, sub=sub)
-    result = await spec.execute(
-      operation="status", path=str(tracked_file), args=args, ctx=ctx
-    )
+    result = await spec.execute(operation="status", path=str(tracked_file), args=args, ctx=ctx)
     return run, result, repo
 
   @pytest.mark.asyncio
-  async def test_status_on_file_scopes_pathspec(
-    self, tmp_path: Path, mock_run_command
-  ) -> None:
+  async def test_status_on_file_scopes_pathspec(self, tmp_path: Path, mock_run_command) -> None:
     """File path + status -> run_command receives a `-- <file>` pathspec."""
     run, result, _ = await self._run_status_on_file(tmp_path, mock_run_command, sub=True)
 
     assert result.success
     argv = run.call_args.args[0]
-    assert argv == ["git", "status", "--", "src/main.py"]
+    # Pathspec is OS-native: the tool composes it via Path.relative_to.
+    assert argv == ["git", "status", "--", str(Path("src") / "main.py")]
 
   @pytest.mark.asyncio
-  async def test_status_on_file_at_repo_root(
-    self, tmp_path: Path, mock_run_command
-  ) -> None:
+  async def test_status_on_file_at_repo_root(self, tmp_path: Path, mock_run_command) -> None:
     """Root-level file: cwd is the repo root, pathspec is the bare filename."""
     run, result, _ = await self._run_status_on_file(
       tmp_path, mock_run_command, sub=False, stdout="M main.py\n"
@@ -3344,9 +3339,7 @@ class TestGitStatusOnFileArgv:
     assert argv == ["git", "status", "--", "main.py"]
 
   @pytest.mark.asyncio
-  async def test_status_on_file_with_porcelain_arg(
-    self, tmp_path: Path, mock_run_command
-  ) -> None:
+  async def test_status_on_file_with_porcelain_arg(self, tmp_path: Path, mock_run_command) -> None:
     """porcelain flag composes before the `--` file separator."""
     run, result, _ = await self._run_status_on_file(
       tmp_path, mock_run_command, sub=True, args={"porcelain": True}
@@ -3354,12 +3347,10 @@ class TestGitStatusOnFileArgv:
 
     assert result.success
     argv = run.call_args.args[0]
-    assert argv == ["git", "status", "--porcelain", "--", "src/main.py"]
+    assert argv == ["git", "status", "--porcelain", "--", str(Path("src") / "main.py")]
 
   @pytest.mark.asyncio
-  async def test_status_on_file_with_short_arg(
-    self, tmp_path: Path, mock_run_command
-  ) -> None:
+  async def test_status_on_file_with_short_arg(self, tmp_path: Path, mock_run_command) -> None:
     """short flag composes before the `--` file separator."""
     run, result, _ = await self._run_status_on_file(
       tmp_path, mock_run_command, sub=True, args={"short": True}
@@ -3367,21 +3358,17 @@ class TestGitStatusOnFileArgv:
 
     assert result.success
     argv = run.call_args.args[0]
-    assert argv == ["git", "status", "--short", "--", "src/main.py"]
+    assert argv == ["git", "status", "--short", "--", str(Path("src") / "main.py")]
 
   @pytest.mark.asyncio
-  async def test_status_on_unchanged_file_no_output(
-    self, tmp_path: Path, mock_run_command
-  ) -> None:
+  async def test_status_on_unchanged_file_no_output(self, tmp_path: Path, mock_run_command) -> None:
     """Unchanged file: success with the tool's (no output) placeholder."""
-    run, result, _ = await self._run_status_on_file(
-      tmp_path, mock_run_command, sub=True, stdout=""
-    )
+    run, result, _ = await self._run_status_on_file(tmp_path, mock_run_command, sub=True, stdout="")
 
     assert result.success
     assert result.result == "(no output)"
     argv = run.call_args.args[0]
-    assert argv == ["git", "status", "--", "src/main.py"]
+    assert argv == ["git", "status", "--", str(Path("src") / "main.py")]
 
   @pytest.mark.asyncio
   async def test_status_path_unchanged_for_directory(
@@ -3403,9 +3390,7 @@ class TestGitStatusOnFileArgv:
     self, tmp_path: Path, mock_run_command
   ) -> None:
     """cwd passed to run_command is the repo root, not the file's dir."""
-    run, result, repo = await self._run_status_on_file(
-      tmp_path, mock_run_command, sub=True
-    )
+    run, result, repo = await self._run_status_on_file(tmp_path, mock_run_command, sub=True)
 
     assert result.success
     assert run.call_args.kwargs["cwd"] == repo.resolve()
