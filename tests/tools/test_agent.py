@@ -12,7 +12,7 @@ These tests verify the tool factories in :mod:`yoker.session.tools`:
 schema, parameter validation, delegation to ``session.spawn`` /
 ``session.send`` / ``session.release``, and error wrapping. Deep behaviour
 (allowlist, depth, timeout, max_agents) is covered by
-``tests/test_session/test_spawn.py``.
+``tests/session/test_spawn.py``.
 """
 
 from unittest.mock import AsyncMock, MagicMock

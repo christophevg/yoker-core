@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-_MODULE_PATH = Path(__file__).resolve().parent.parent / "scripts" / "context_report.py"
+_MODULE_PATH = Path(__file__).resolve().parent.parent.parent / "scripts" / "context_report.py"
 _spec = importlib.util.spec_from_file_location("context_report", _MODULE_PATH)
 assert _spec is not None and _spec.loader is not None
 context_report = importlib.util.module_from_spec(_spec)

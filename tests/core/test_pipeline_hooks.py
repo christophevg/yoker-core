@@ -1390,7 +1390,7 @@ class TestApprovalGateEndToEnd:
   close()/aclose() isolation + drain are covered by PH.2
   (TestAgentHookIntegration: test_aclose_awaits_every_hook_close,
   test_raising_close_isolated_aclose_completes) — not duplicated.
-  Session-spawn handler propagation: tests/test_session/test_hooks_propagation.py.
+  Session-spawn handler propagation: tests/session/test_hooks_propagation.py.
   """
 
   _CONTENT = "REMEMBER-THIS"

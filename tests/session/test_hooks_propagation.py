@@ -8,11 +8,11 @@ Two invariants:
 2. **Approval-handler propagation**: the session-wide handler is stamped
    on every agent created via _create_agent (session/__init__.py L527) —
    so the hook gate consults it on children too (matrix coverage lives in
-   tests/test_core/test_pipeline_hooks.py::TestApprovalGateEndToEnd).
+   tests/core/test_pipeline_hooks.py::TestApprovalGateEndToEnd).
    The PRIMARY is wired separately by the CLI (cli/chat.py) — mirrored.
 
 Session-exit drain (aclose → hook.close() on every active agent) is
-verified at Agent level in tests/test_core/test_pipeline_hooks.py
+verified at Agent level in tests/core/test_pipeline_hooks.py
 (TestAgentHookIntegration: test_aclose_awaits_every_hook_close,
 test_raising_close_isolated_aclose_completes); the child-drain test here
 re-proves the integration through Session.__aexit__.

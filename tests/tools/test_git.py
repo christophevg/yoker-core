@@ -3285,7 +3285,7 @@ class TestGitTagOperation:
 class TestGitStatusOnFileArgv:
   """Status scoped to a single file: validates the composed argv, not git.
 
-  Uses the ``mock_run_command`` fixture (tests/test_tools/conftest.py) to
+  Uses the ``mock_run_command`` fixture (tests/tools/conftest.py) to
   capture the argv the git tool composes — no real git subprocess runs.
   """
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 # Add the synthetic fixture plugin's tree to sys.path (installed editable by
 # `make env-dev`; the path insert makes direct imports work in bare checkouts)
-FIXTURE_PATH = Path(__file__).parent / "fixtures" / "plugins" / "synthetic"
+FIXTURE_PATH = Path(__file__).parent.parent / "fixtures" / "plugins" / "synthetic"
 if str(FIXTURE_PATH) not in sys.path:
   sys.path.insert(0, str(FIXTURE_PATH))
 

@@ -40,7 +40,7 @@ class TestAgentDefinitionFileValidation:
   def test_valid_file_path_loads_successfully(self):
     """Test that valid file path loads successfully."""
     # Use the synthetic test fixture agent (DEC-23: examples/ moved out of core)
-    agent_path = Path(__file__).parent / "fixtures" / "agents" / "fixture_agent.md"
+    agent_path = Path(__file__).parent.parent / "fixtures" / "agents" / "fixture_agent.md"
     from yoker.config import Config
 
     agent = Agent(config=Config(), agent_path=agent_path)
