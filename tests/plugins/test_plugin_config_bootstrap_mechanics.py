@@ -25,6 +25,7 @@ TOML (mode 0o644) in tmp_path. The probe/augmentation tests therefore run
 with a dev/test-style SecurityConfig(LOG) — the same bypass production
 loaders use under YOKER_DEV_MODE/pytest (see get_yoker_config). A plain
 get_config without security is exercised in check 4's metadata test only.
+Originally test_spike_plugin_config.py: renamed for topic clarity in the test-suite restructure (issue #1, P2).
 """
 
 from dataclasses import dataclass, field, make_dataclass

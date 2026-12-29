@@ -5,6 +5,7 @@ These tests simulate the exact scenarios from the bug report:
 - LLM generates JSON with the ⏺ Unicode character
 - LLM generates truncated JSON from streaming interruptions
 - Combination of all the above
+Originally test_live_bug_repair.py: renamed for topic clarity in the test-suite restructure (issue #1, P2).
 """
 
 import json
