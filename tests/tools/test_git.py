@@ -2338,6 +2338,7 @@ class TestGitToolGuardrailIntegration:
 
     result = await spec.execute(operation="status", path=str(git_repo), ctx=ctx)
     assert result.success
+    assert run.call_args.args[0][:2] == ["git", "status"]
 
 
 class TestGitToolReturnFormat:
@@ -2394,7 +2395,7 @@ class TestGitToolReturnFormat:
     Then: Returns "(no output)" message
     """
     # Runner returns empty stdout (clean diff scenario).
-    run = mock_run_command()
+    mock_run_command()
     git_config = GitToolConfig()
     spec = _git_spec(config=git_config)
     ctx = _git_context(config=git_config)
@@ -2720,15 +2721,6 @@ class TestGitToolRmOperation:
     """
     config = GitToolConfig()
     assert "rm" in config.allowed_commands
-
-  def test_rm_in_auto_permission_by_default(self) -> None:
-    """
-    Given: Default GitToolConfig
-    When: Checking auto_permission
-    Then: rm is included (staging operation, like add)
-    """
-    config = GitToolConfig()
-    assert "rm" in config.auto_permission
 
   def test_rm_in_auto_permission_by_default(self) -> None:
     """
