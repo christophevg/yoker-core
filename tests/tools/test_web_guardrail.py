@@ -249,7 +249,23 @@ class TestWebGuardrailDomainWhitelist:
 
 
 class TestWebGuardrailDomainBlacklist:
-  """Tests for domain blocklist (blacklist) validation."""
+  """Tests for domain blocklist (blacklist) validation.
+
+  Same canned-DNS autouse fixture as TestWebGuardrailDomainWhitelist (P0's
+  pattern, folded here in P4): the SSRF pre-check resolves the queried
+  domain via ``socket.getaddrinfo``, and on CI runners that resolution can
+  fail or flip a public domain to a private address — determinism requires
+  canned resolution in both domain-matching classes.
+  """
+
+  @pytest.fixture(autouse=True)
+  def _canned_dns(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Resolve every domain to a public IP — no real DNS in unit tests."""
+
+    def _fake_getaddrinfo(host, port, *args, **kwargs):
+      return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port or 0))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo)
 
   def test_blocks_blacklisted_domain_exact(self) -> None:
     """
