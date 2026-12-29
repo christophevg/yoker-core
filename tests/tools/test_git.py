@@ -2416,9 +2416,7 @@ class TestGitToolSubprocessSecurity:
     return _fake_repo(tmp_path, name="security_repo")
 
   @pytest.mark.asyncio
-  async def test_no_shell_true_used(
-    self, git_repo: Path, mock_run_command
-  ) -> None:
+  async def test_no_shell_true_used(self, git_repo: Path, mock_run_command) -> None:
     """
     Given: git tool executing a command
     When: Checking the runner call
@@ -2437,9 +2435,7 @@ class TestGitToolSubprocessSecurity:
     assert isinstance(argv, list)
 
   @pytest.mark.asyncio
-  async def test_command_as_list_not_string(
-    self, git_repo: Path, mock_run_command
-  ) -> None:
+  async def test_command_as_list_not_string(self, git_repo: Path, mock_run_command) -> None:
     """
     Given: git tool building a command
     When: Passing to the shared runner
@@ -2753,7 +2749,9 @@ class TestGitPullOperation:
     self, git_repo: Path, mock_run_command
   ) -> None:
     """pull is in auto_permission — no approval handler; git's failure (not permission)."""
-    run = mock_run_command(returncode=1, stderr="fatal: 'origin' does not appear to be a git repository")
+    run = mock_run_command(
+      returncode=1, stderr="fatal: 'origin' does not appear to be a git repository"
+    )
     spec = _git_spec()
     ctx = _git_context()  # no approval_handler
 
@@ -2926,9 +2924,7 @@ class TestGitTagOperation:
     assert result.success
     assert run.call_args.args[0] == ["git", "describe", "--tags", "--abbrev=0"]
 
-  async def test_tag_create_annotated_tag(
-    self, git_repo_with_tags: Path, mock_run_command
-  ) -> None:
+  async def test_tag_create_annotated_tag(self, git_repo_with_tags: Path, mock_run_command) -> None:
     """tag create composes an annotated tag argv with name and message."""
     run = mock_run_command()
     spec = _git_spec()
@@ -2983,9 +2979,7 @@ class TestGitTagOperation:
     return _fake_repo(tmp_path, name="show_current_repo")
 
   @pytest.mark.asyncio
-  async def test_show_current_returns_branch_name(
-    self, git_repo: Path, mock_run_command
-  ) -> None:
+  async def test_show_current_returns_branch_name(self, git_repo: Path, mock_run_command) -> None:
     run = mock_run_command(stdout="master\n")
     spec = _git_spec()
     ctx = _git_context()
@@ -3002,9 +2996,7 @@ class TestGitTagOperation:
     assert run.call_args.args[0] == ["git", "branch", "--show-current"]
 
   @pytest.mark.asyncio
-  async def test_show_current_after_checkout(
-    self, git_repo: Path, mock_run_command
-  ) -> None:
+  async def test_show_current_after_checkout(self, git_repo: Path, mock_run_command) -> None:
     """Simulated post-checkout state (canned feature output), same short-circuit argv."""
     run = mock_run_command(stdout="feature\n")
     spec = _git_spec()
@@ -3022,9 +3014,7 @@ class TestGitTagOperation:
     assert run.call_args.args[0] == ["git", "branch", "--show-current"]
 
   @pytest.mark.asyncio
-  async def test_show_current_ignores_other_args(
-    self, git_repo: Path, mock_run_command
-  ) -> None:
+  async def test_show_current_ignores_other_args(self, git_repo: Path, mock_run_command) -> None:
     """When show_current is true, other branch args (list, all, remotes) are ignored."""
     run = mock_run_command(stdout="master\n")
     spec = _git_spec()
