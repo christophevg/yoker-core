@@ -1,4 +1,7 @@
-"""Tests for exception classes."""
+"""Tests for exception classes.
+
+Originally test_exceptions_new.py: renamed for topic clarity in the test-suite restructure (issue #1, P2).
+"""
 
 from yoker.exceptions import (
   AgentError,

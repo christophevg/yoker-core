@@ -2,7 +2,7 @@
 
 End-to-end: plugin manifests declare ``config_class`` -> augmented schema
 fields -> user TOML ``[tools.<plugin>.<tool>]`` -> typed ``ctx.config``.
-Complements tests/plugins/test_spike_plugin_config.py (permanent spike regression).
+Complements tests/plugins/test_plugin_config_bootstrap_mechanics.py (permanent spike regression).
 """
 
 import sys

@@ -11,6 +11,7 @@ This affected every agent (primary and subagent) for every namespaced
 tool. The primary agent in interactive mode was partially saved by the
 ``_maybe_approve_write_blocked`` approval hook (which strips the namespace),
 but subagents and batch-mode agents had zero guardrail protection.
+Originally test_guardrail_namespace_bug.py: renamed for topic clarity in the test-suite restructure (issue #1, P2).
 
 The fix removes the ``_FILESYSTEM_TOOLS`` gate entirely (the guardrail is
 already only invoked for ``Path``-annotated parameters) and passes

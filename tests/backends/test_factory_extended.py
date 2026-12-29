@@ -1,4 +1,7 @@
-"""Unit tests for backend factory."""
+"""Unit tests for backend factory.
+
+Originally test_factory_phase2.py: renamed for topic clarity in the test-suite restructure (issue #1, P2).
+"""
 
 from unittest.mock import patch
 

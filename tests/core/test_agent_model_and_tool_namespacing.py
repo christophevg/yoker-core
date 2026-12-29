@@ -3,6 +3,7 @@
 Validates the fixes for:
 1. Agent model not being applied (now uses agent's model over config)
 2. Tool availability check (yoker:read resolves to read in registry)
+Originally test_issue_fixes.py: renamed for topic clarity in the test-suite restructure (issue #1, P2).
 """
 
 
