@@ -109,7 +109,6 @@ core-metadata-version = "2.4"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-addopts = "--cov=yoker --cov-report=term-missing"
 
 [tool.mypy]
 python_version = "3.11"
