@@ -30,7 +30,6 @@ import asyncio
 import json
 import socket
 import threading
-import time
 from collections.abc import Coroutine
 from typing import Any, TypeVar
 
@@ -125,6 +124,8 @@ class _BackgroundLoop:
   def __init__(self) -> None:
     self.loop = asyncio.new_event_loop()
     self._thread = threading.Thread(target=self.loop.run_forever, daemon=True)
+    self._ready = threading.Event()
+    self._ready.set()
 
   def start(self) -> None:
     """Start the loop on its side thread and wait until it is running."""
@@ -132,7 +133,7 @@ class _BackgroundLoop:
     for _ in range(1000):
       if self.loop.is_running():
         return
-      time.sleep(0.01)
+      self._ready.wait(0.01)
     msg = "Background event loop failed to start"
     raise RuntimeError(msg)
 

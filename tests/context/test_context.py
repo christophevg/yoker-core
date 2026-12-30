@@ -379,15 +379,11 @@ class TestListSessions:
 
   def test_multiple_sessions_sorted_newest_first(self, tmp_path: Path) -> None:
     """Test that sessions are sorted by last activity, newest first."""
-    import time
-
     cm1 = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="sessionolder")
     cm1.start_turn("First message")
     cm1.end_turn("First response")
     cm1.save()
     cm1.close()
-
-    time.sleep(0.01)
 
     cm2 = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="sessionnewer")
     cm2.start_turn("Second message")
@@ -403,23 +399,17 @@ class TestListSessions:
   def test_resume_activity_moves_session_to_front(self, tmp_path: Path) -> None:
     """Sorting follows last activity, not start time: resuming an older
     session moves it back to the front."""
-    import time
-
     cm1 = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="sessionfirst")
     cm1.start_turn("First message")
     cm1.end_turn("First response")
     cm1.save()
     cm1.close()
 
-    time.sleep(0.01)
-
     cm2 = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="sessionsecond")
     cm2.start_turn("Second message")
     cm2.end_turn("Second response")
     cm2.save()
     cm2.close()
-
-    time.sleep(0.01)
 
     # Activity in the FIRST session makes it the most recently active.
     # With true append timestamps, a bare resume (load + save, no new
@@ -440,7 +430,6 @@ class TestListSessions:
   def test_bare_resume_does_not_bump_last_activity(self, tmp_path: Path) -> None:
     """With true append timestamps, resuming without adding messages does
     not re-stamp records — the session keeps its original activity time."""
-    import time
 
     cm1 = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="resumefirst")
     cm1.start_turn("First message")
@@ -448,15 +437,11 @@ class TestListSessions:
     cm1.save()
     cm1.close()
 
-    time.sleep(0.01)
-
     cm2 = Persisted(SimpleContextManager(), storage_path=tmp_path, session_id="resumesecond")
     cm2.start_turn("Second message")
     cm2.end_turn("Second response")
     cm2.save()
     cm2.close()
-
-    time.sleep(0.01)
 
     # Bare resume of the older session — no new messages.
     Persisted.resume("resumefirst", storage_path=tmp_path).close()
