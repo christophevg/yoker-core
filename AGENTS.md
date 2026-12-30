@@ -150,6 +150,18 @@ Common UI-related flags:
 - **Version source of truth**: `src/yoker/__init__.py` must match `pyproject.toml`.
 - **Fully qualified imports**: `from yoker.backends.protocol import ChatChunk` — not `from yoker.backends import ChatChunk`.
 
+## Test Suite Conventions
+
+Rules for the `tests/` suite, recorded in the test-suite restructure program (issue #1, P6):
+
+- **Mirror rule**: `tests/<name>/` mirrors `src/yoker/<name>/`; single-module tests stay at the `tests/` root as `test_<module>.py`. No `test_`-prefixed directories.
+- **File naming = topic, not history**: filenames state what is tested, never when/why — no `test_issue_*`, `*_phase2`, or `*_bug` names. Issue/wave origin lives in one docstring line inside the file.
+- **No new real-subprocess tests, ever**: wrapper tools (git/make/gh) assert the composed argv plus canned `(rc, stdout, stderr)` via the `mock_run_command` seam (`tests/tools/conftest.py`). Ownership ruling (issue #8): argv composition, output/error mapping, and permission gates are our contract; the wrapped tool's own behavior (e.g. what `git add` does to the index) is not tested in the unit suite.
+- **Conftest-from-start**: shared fixtures go into `conftest.py` (or `tests/tools/helpers.py`) as soon as a second file needs them.
+- **Collected-count change = explicit event**: any PR that changes the `pytest --collect-only` count must say so in its PR body.
+- **Gate economy**: full `make check` once per PR; targeted `TEST=<file>` runs are for iterating on a single cluster.
+- **Fast default runs**: no `-v`, no coverage in `addopts` — use `make test-cov` or CI for coverage.
+
 ## Adding a New UI Handler
 
 1. Implement the `UIHandler` protocol in `src/yoker/ui/<name>.py`.
